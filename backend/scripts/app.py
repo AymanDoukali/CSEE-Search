@@ -3,6 +3,7 @@ from typing import List, Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, status
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import (
     create_engine, MetaData, Table,
@@ -12,6 +13,10 @@ from sqlalchemy import (
 # 1. Load environment variables
 load_dotenv()  # looks for a .env file in project root
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://intern_user:intern_pwd@localhost/csee_db")
+IMAGE_ROOT = os.getenv("IMAGE_ROOT", "../src/Images")
+
+
+
 
 # 2. SQLAlchemy engine & metadata
 engine = create_engine(DATABASE_URL, echo=True)
@@ -60,7 +65,15 @@ principes = Table(
 metadata.create_all(engine)
 
 # 5. FastAPI app & response model
-app = FastAPI(title="CSEE Definition Lookup API")
+app = FastAPI(title="CSEE Search API")
+
+
+app.mount(
+    "/images",
+    StaticFiles(directory=IMAGE_ROOT),
+    name="images"
+    )
+
 
 class DefinitionResponse(BaseModel):
     objet: str
@@ -489,3 +502,29 @@ def patch_definition(keyword: str, patch: DefinitionPatch):
 
     # f) Return the fresh view
     return get_details(keyword)
+
+
+@app.get("/definitions/{keyword}/images", response_model=List[str])
+def list_images(keyword: str):
+    # check that the object exists and dossier==true
+    with engine.connect() as conn:
+        row = conn.execute(
+            select(objets.c.dossier)
+            .where(objets.c.objet == keyword)
+        ).first()
+        if not row:
+            raise HTTPException(404, f"Object '{keyword}' not found")
+        if not row.dossier:
+            raise HTTPException(404, f"No image folder for '{keyword}'")
+
+    dir_path = os.path.join(IMAGE_ROOT, keyword)
+    if not os.path.isdir(dir_path):
+        raise HTTPException(404, f"No image folder on disk for '{keyword}'")
+
+    files = [
+        f for f in os.listdir(dir_path)
+        if os.path.isfile(os.path.join(dir_path, f))
+           and f.lower().endswith((".png", ".jpg", ".jpeg", ".gif"))
+    ]
+    # return the public URLs for each file
+    return [f"/images/{keyword}/{fname}" for fname in files]
