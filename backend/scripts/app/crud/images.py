@@ -1,17 +1,12 @@
-# images router for listing images associated with a keyword
-# This router provides an endpoint to list images associated with a keyword.
-
-from fastapi import APIRouter, HTTPException
-from typing import List
 import os
-from app.database import IMAGE_ROOT, engine
 from sqlalchemy import select
-from app.models import objets
+from sqlalchemy.engine import Engine
+from fastapi import HTTPException
 
-router = APIRouter()
+from app.db.models import objets
+from app.db.database import IMAGE_ROOT
 
-@router.get("/definitions/{keyword}/images", response_model=List[str])
-def list_images(keyword: str):
+def list_images_for_keyword(keyword: str, engine: Engine) -> list[str]:
     with engine.connect() as conn:
         row = conn.execute(
             select(objets.c.dossier).where(objets.c.objet == keyword)
@@ -30,4 +25,5 @@ def list_images(keyword: str):
         if os.path.isfile(os.path.join(dir_path, fname))
            and fname.lower().endswith((".png", ".jpg", ".jpeg", ".gif"))
     ]
+    # return full URLs or paths
     return [f"/images/{keyword}/{fname}" for fname in files]

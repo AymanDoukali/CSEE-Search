@@ -1,9 +1,8 @@
-# This module defines the schemas for the API endpoints related to definitions.
-# It includes models for creating, updating, and retrieving definitions,
-
 from typing import List, Optional
 from pydantic import BaseModel
 
+
+### Definition schemas
 class DefinitionResponse(BaseModel):
     objet: str
     definition: str
@@ -42,3 +41,4 @@ class DefinitionPatch(BaseModel):
     in_refs: Optional[List[str]]   = None
     pt_refs: Optional[List[str]]   = None
     principes: Optional[List[str]] = None
+

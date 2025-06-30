@@ -2,8 +2,8 @@
 # This module provides functions to interact with the database for CRUD operations
 
 from sqlalchemy import select, insert, update, delete
-from .database import engine
-from .models import objets, mots_cles, in_refs, pt_refs, principes
+from app.db.database import engine
+from app.db.models import objets, mots_cles, in_refs, pt_refs, principes
 
 def get_objet_row(keyword: str):
     with engine.connect() as conn:
