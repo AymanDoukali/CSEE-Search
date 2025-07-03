@@ -1,0 +1,43 @@
+# Project: CSEE Search API
+
+from fastapi import FastAPI, Request, HTTPException, status
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
+from fastapi.exception_handlers import http_exception_handler as default_http_exception_handler
+from app.db.database import engine, metadata, IMAGE_ROOT, LEARNING_MODULES_ROOT
+from app.api.routers.definitions import router as def_router
+from app.api.routers.images import router as img_router
+from app.api.routers.users import router as user_router
+from app.api.routers.auth import router as auth_router
+from app.api.routers.module import router as module_router
+from app.api.routers.progress import router as progress_router
+from app.api.routers.assignments import router as assignment_router
+
+app = FastAPI(title="CSEE Search API", version="1.0.0")
+
+# create tables
+metadata.create_all(engine)
+
+# mount static images
+app.mount("/images", StaticFiles(directory=IMAGE_ROOT), name="images")
+#app.mount("/files", StaticFiles(directory=LEARNING_MODULES_ROOT), name="files")
+
+@app.exception_handler(HTTPException)
+async def custom_http_exception_handler(request: Request, exc: HTTPException):
+    """
+    Redirect on 401 Unauthorized, else fallback to default JSON handler.
+    """
+    if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+        # Redirect to your login page; preserve next path so you can return after login
+        return RedirectResponse(url=f"/auth/login?next={request.url.path}")
+    # For 403, 404, etc., render normal JSON error
+    return await default_http_exception_handler(request, exc)
+
+# include routers
+app.include_router(def_router)
+app.include_router(img_router)
+app.include_router(user_router)
+app.include_router(auth_router)
+app.include_router(module_router)
+app.include_router(progress_router)
+app.include_router(assignment_router)

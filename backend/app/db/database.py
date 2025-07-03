@@ -9,6 +9,7 @@ load_dotenv()  # loads .env
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 IMAGE_ROOT   = os.getenv("IMAGE_ROOT")
+LEARNING_MODULES_ROOT = os.getenv("LEARNING_MODULES_ROOT", "../../../src/Learning")
 
 engine   = create_engine(DATABASE_URL, echo=True)
 metadata = MetaData()
