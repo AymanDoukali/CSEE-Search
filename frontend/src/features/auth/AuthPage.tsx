@@ -1,8 +1,10 @@
+import "../../styles/index.css";
+import LoginForm from "../../components/ui/LoginForm.tsx";
+
 function AuthPage() {
     return (
-        <div>
-            <h1>Auth Page</h1>
-            <p>This is the page where users can log in</p>
+        <div className="flex flex-col items-center justify-center min-h-screen bg-base-100">
+            <LoginForm/>
         </div>
     )
 }
