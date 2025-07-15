@@ -16,7 +16,7 @@ def hash_password(password: str) -> str:
 def create_user(db: Session, data: UserCreate) -> dict:
     stmt = select(users).where(users.c.email == data.email)
     if db.execute(stmt).first():
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
 
     new_data = {
         "first": data.first,

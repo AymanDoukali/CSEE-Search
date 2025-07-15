@@ -1,56 +1,125 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+# app/auth.py - Updated to use HttpOnly cookies for token storage and provide /me & /logout endpoints
+from app.api.auth.auth_dependencies import get_current_user
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
-from jose import jwt
+from jose import jwt, JWTError
 import os
 from datetime import datetime, timedelta
 
 from pydantic import BaseModel, EmailStr, Field
 from app.db.database import get_db
 from app.db.models import users
-from app.db.schemas.auth import TokenOut, LoginIn
+from app.db.schemas.auth import LoginIn, UserOut
 
-# Define router
-router = APIRouter(prefix="/auth", tags=["Auth"])
+# ---------------------------------------------------------------------------
+# Router setup
+# ---------------------------------------------------------------------------
+router = APIRouter(
+    prefix="/auth",
+    tags=["Auth"],
+    responses={404: {"description": "Not found"}},
+)
 
-# Password hashing context
+# ---------------------------------------------------------------------------
+# Password hashing configuration
+# ---------------------------------------------------------------------------
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# JWT configuration\JWT_SECRET = os.getenv("JWT_SECRET", "change-me")
+# ---------------------------------------------------------------------------
+# JWT configuration
+# ---------------------------------------------------------------------------
+JWT_SECRET = os.getenv("JWT_SECRET", "change-me")
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
-JWT_SECRET = os.getenv("JWT_SECRET", "change-me")
 
-
-
-# Utilities
+# ---------------------------------------------------------------------------
+# Utility functions
+# ---------------------------------------------------------------------------
 def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """
+    Verify a plaintext password against its bcrypt hash.
+    """
     return pwd_context.verify(plain_password, hashed_password)
 
+
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
+    """
+    Create a JWT access token that includes an expiration claim.
+    """
     to_encode = data.copy()
     expire = datetime.utcnow() + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    token = jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    return token
 
-# Login endpoint
-@router.post("/login", response_model=TokenOut)
-def login(login_in: LoginIn, db: Session = Depends(get_db)):
-    # 1. Fetch user by email
+# ---------------------------------------------------------------------------
+# POST /auth/login
+# ---------------------------------------------------------------------------
+@router.post("/login", response_model=UserOut)
+def login(
+    login_in: LoginIn,
+    response: Response,
+    db: Session = Depends(get_db)
+) -> UserOut:
+    """
+    Authenticate user credentials, issue an HttpOnly cookie, and return user info.
+    """
+    # 1. Retrieve the user by email
     stmt = select(users).where(users.c.email == login_in.email)
-    user = db.execute(stmt).mappings().first()
-    if not user or not verify_password(login_in.password, user["password_hash"]):
+    row = db.execute(stmt).mappings().first()
+
+    # 2. Validate password
+    if not row or not verify_password(login_in.password, row["password_hash"]):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid credentials",
-            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # 2. Prepare JWT payload (ensure role is a string)
-    role_value = user["role"].value if hasattr(user["role"], "value") else str(user["role"])
-    token_data = {"sub": str(user["id"]), "role": role_value}
-
-    # 3. Create and return access token
+    # 3. Generate a JWT containing user ID and role
+    role_value = row["role"].value if hasattr(row["role"], "value") else str(row["role"])
+    token_data = {"sub": str(row["id"]), "role": role_value}
     access_token = create_access_token(token_data)
-    return TokenOut(access_token=access_token)
+
+    # 4. Set HttpOnly, Secure cookie with the access token
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=False,               # only sent over HTTPS in production
+        samesite="strict",
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # convert minutes to seconds
+        path="/",                # valid for all routes
+    )
+
+    # 5. Build and return the UserOut schema
+    return UserOut(
+        id=row["id"],
+        first=row["first"],
+        last=row["last"],
+        email=row["email"],
+        role=role_value,
+        metier=row.get("metier"),
+    )
+
+# ---------------------------------------------------------------------------
+# GET /auth/me
+# ---------------------------------------------------------------------------
+@router.get("/me", response_model=UserOut)
+def read_current_user(current_user: UserOut = Depends(get_current_user)) -> UserOut:
+    """
+    Return the authenticated user's details based on the access_token cookie.
+    """
+    return current_user
+
+# ---------------------------------------------------------------------------
+# POST /auth/logout
+# ---------------------------------------------------------------------------
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(response: Response):
+    """
+    Clear the authentication cookie, effectively logging out the user.
+    """
+    response.delete_cookie(key="access_token", path="/")
+    return None

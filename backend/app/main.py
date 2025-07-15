@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from fastapi.exception_handlers import http_exception_handler as default_http_exception_handler
+
 from app.db.database import engine, metadata, IMAGE_ROOT, LEARNING_MODULES_ROOT
 from app.api.routers.definitions import router as def_router
 from app.api.routers.images import router as img_router
@@ -13,7 +14,24 @@ from app.api.routers.module import router as module_router
 from app.api.routers.progress import router as progress_router
 from app.api.routers.assignments import router as assignment_router
 
-app = FastAPI(title="CSEE Search API", version="1.0.0")
+from fastapi.middleware.cors import CORSMiddleware
+
+
+app = FastAPI(title="CSEE Search API", version="1.0.0",
+              swagger_ui_parameters={"requestCredentials": "include"})
+
+origins = [
+    #"http://localhost:5173",  # React dev server
+    "*"
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,           # if you’re using cookies/auth
+    allow_methods=["*"],              # OPTIONS, GET, POST, PUT, etc.
+    allow_headers=["*"],              # Content-Type, Authorization, ...
+)
 
 # create tables
 metadata.create_all(engine)
