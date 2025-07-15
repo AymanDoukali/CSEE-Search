@@ -1,6 +1,6 @@
 """
 This module defines FastAPI dependencies for
-- Authenticating requests via HTTP Bearer tokens (AuthN)
+- Authenticating requests via HttpOnly cookie tokens or HTTP Bearer header (AuthN)
 - Authorizing based on user roles (AuthZ)
 
 Usage:
@@ -19,12 +19,13 @@ Usage:
         # only admins
         return {...}
 """
-from fastapi import Depends, HTTPException, status
+from app.db.schemas.auth import UserOut
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 import os
 
 from app.db.database import get_db
@@ -34,10 +35,10 @@ from app.db.schemas.users import UserRead  # Pydantic schema for reading user
 # ----- Configuration -----
 JWT_SECRET = os.getenv("JWT_SECRET", "change-me")
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
-# Use HTTPBearer to trigger Swagger UI's bearer input
-bearer_scheme = HTTPBearer()
+# ----- Security Schemes -----
+# HTTPBearer with auto_error=False allows fallback to cookie
+bearer_scheme = HTTPBearer(auto_error=False)
 
 # ----- Helper to decode and verify JWT -----
 def decode_jwt(token: str) -> dict:
@@ -57,16 +58,32 @@ def decode_jwt(token: str) -> dict:
 
 # ----- AuthN: Get current user -----
 async def get_current_user(
-    creds: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    request: Request,
+    creds: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db)
 ) -> UserRead:
     """
-    1) Extract Bearer token via HTTPBearer
-    2) Decode & verify the JWT
-    3) Load the user from the DB by sub claim
-    4) Return a Pydantic UserRead model
+    1) Try HTTP Bearer header first (for Swagger UI)
+    2) Fallback to access_token cookie if header missing
+    3) Decode & verify JWT
+    4) Load the user from the DB by 'sub' claim
+    5) Return a Pydantic UserRead model
     """
-    token = creds.credentials
+    # 1. Extract token from Bearer or cookie
+    token = None
+    if creds and creds.credentials:
+        token = creds.credentials
+    else:
+        token = request.cookies.get("access_token")
+
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # 2. Decode payload
     payload = decode_jwt(token)
     user_id = payload.get("sub")
     if user_id is None:
@@ -76,6 +93,7 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # 3. Fetch user record
     stmt = select(users).where(users.c.id == int(user_id))
     row = db.execute(stmt).mappings().first()
     if not row:
@@ -85,12 +103,22 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    return UserRead(**row)
+    # 4. Return Pydantic schema
+    return UserRead(
+        id=row["id"],
+        first=row["first"],
+        last=row["last"],
+        email=row["email"],
+        role=row["role"].value if hasattr(row["role"], "value") else str(row["role"]),
+        metier=row.get("metier"),
+        created_at=row.get("created_at"),
+    )
 
 # ----- AuthZ: Require specific roles -----
 def require_roles(allowed_roles: List[str]):
     """
     Dependency factory that ensures the current user has one of the allowed roles.
+
     Usage in route:
         current_user=Depends(require_roles(["contributeur","admin"]))
     """
@@ -101,4 +129,5 @@ def require_roles(allowed_roles: List[str]):
                 detail="Insufficient privileges"
             )
         return current_user
+
     return role_checker

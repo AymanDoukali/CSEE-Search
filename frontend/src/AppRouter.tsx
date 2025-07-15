@@ -2,6 +2,9 @@ import {lazy} from 'react'
 import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom'
 import MainLayout from './components/layout/MainLayout'
 import ProfilePage from "./features/profile/ProfilePage.tsx";
+import {Outlet} from "react-router";
+import {useAuth} from "./context/AuthContext.tsx";
+import TrainLoader from "./components/ui/TrainLoader.tsx";
 //import RequireAuth from './features/auth/RequireAuth'
 
 // lazy-loaded feature pages
@@ -13,42 +16,62 @@ const AdminUsers = lazy(() => import('./features/admin/AdminPage'))
 // …etc.
 
 export default function AppRouter() {
+    function RequireAuth() {
+        const {user, loading} = useAuth();
+
+        if (loading) {
+            // a) Still checking cookie → show a spinner or nothing
+            return <TrainLoader/>;
+        }
+        if (!user) {
+            // b) Not authenticated → redirect to log in
+            return <Navigate to="/login" replace/>;
+        }
+        // c) Authenticated → render child routes
+        return <Outlet/>;
+    }
+
     return (
         <BrowserRouter>
             <Routes>
                 {/* public */}
-                <Route path="/login" element={<LoginPage/>}/>
-
-                {/* protected routes */}
-                {/*<Route element={<RequireAuth><MainLayout/></RequireAuth>}>*/}
                 <Route element={<MainLayout/>}>
-                    {/* Home */}
-                    <Route path="/" element={<HomePage/>}/>
-                    {/* Dashboard */}
-                    <Route index element={<LoginPage/>}/>
-
-                    {/* Learning */}
-                    <Route path="learning">
-                        <Route index element={<LearningPage/>}/>
-                        {/*<Route path=":moduleId" element={<ModuleDetail />} />*/}
-                    </Route>
-
-                    {/* Profile */}
-                    <Route path="profile" element={<ProfilePage /* your progress page */ />}/>
-
-                    {/* Definitions/Search */}
-                    <Route path="definitions" element={<DefinitionsPage/>}/>
-                    {/*<Route index element={<HomePage/>}/>*/}
-                    {/*<Route path=":keyword" element={<DefDetail/>}/>*/}
-
-                    {/* Admin */}
-                    <Route path="admin">
-                        <Route path="users" element={<AdminUsers/>}/>
-                        {/* more admin sub-routes */}
-                    </Route>
-
+                    <Route path="/login" element={<LoginPage/>}/>
+                    <Route path="/register" element={<LoginPage/>}/>
+                    {/* more public routes */}
                 </Route>
-                {/* catch-all */}
+                {/* protected routes */}
+                <Route element={<RequireAuth/>}>
+                    <Route element={<MainLayout/>}>
+                        {/* Home */}
+                        <Route path="/" element={<HomePage/>}/>
+                        {/* Dashboard */}
+                        <Route index element={<HomePage/>}/>
+
+                        {/* Learning */}
+                        <Route path="learning">
+                            <Route index element={<LearningPage/>}/>
+                            {/*<Route path=":moduleId" element={<ModuleDetail />} />*/}
+                        </Route>
+
+                        {/* Profile */}
+                        <Route path="profile" element={<ProfilePage /* your progress page */ />}/>
+
+                        {/* Definitions/Search */}
+                        <Route path="definitions" element={<DefinitionsPage/>}/>
+                        {/*<Route index element={<HomePage/>}/>*/}
+                        {/*<Route path=":keyword" element={<DefDetail/>}/>*/}
+
+                        {/* Admin */}
+                        <Route path="admin">
+                            <Route path="users" element={<AdminUsers/>}/>
+                            {/* more admin sub-routes */}
+                        </Route>
+
+                    </Route>
+                    {/* catch-all */
+                    }
+                </Route>
                 <Route path="*" element={<Navigate to="/" replace/>}/>
             </Routes>
         </BrowserRouter>

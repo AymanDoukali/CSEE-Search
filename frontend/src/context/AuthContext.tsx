@@ -1,0 +1,67 @@
+import {createContext, type ReactNode, useContext, useEffect, useState} from "react";
+import type {AuthContextType, LoginCredentials, SignUpCredentials, User} from "../types/auth.tsx";
+import api from '../services/apiClient.tsx';
+
+// 1. Create the context with a “possibly undefined” default.
+//    We’ll enforce that consumers are always wrapped in <AuthProvider>.
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// 2. AuthProvider
+export function AuthProvider({children}: { children: ReactNode }) {
+    // 3. Hold the user in local state. Starts as null (logged out).
+    const [user, setUser] = useState<User | null>(null);
+
+    const [loading, setLoading] = useState<boolean>(true);
+
+    useEffect(() => {
+        const fetchUser = async () => {
+            try {
+                const res = await api.get<User>('/auth/me'); // expects user JSON if cookie valid
+                console.log(res);
+                setUser(res.data);
+            } catch {
+                setUser(null); // if 401, keep user = null
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchUser();
+    }, []);
+
+    // 4. login(): calls your /auth/login endpoint, stores token & user
+    async function login(creds: LoginCredentials) {
+        const res = await api.post<User>('/auth/login', creds);
+        setUser(res.data);
+    }
+
+    // 5. logout(): clear user & auth header
+    async function logout() {
+        await api.post('/auth/logout');
+        setUser(null);
+    }
+
+    // 6. Determine if the user is logged in
+    const loggedIn = user !== null;
+
+    const signUp = async (signUpData: SignUpCredentials) => {
+        return await api.post<{ user: User }>('/users', signUpData);
+    }
+
+//    Expose `user`, `login`, and `logout` to consumers.
+    return (
+        <AuthContext.Provider value={{user, login, logout, loggedIn, signUp, loading}}>
+            {children}
+        </AuthContext.Provider>
+    )
+
+}
+
+//    Custom hook to consume the AuthContext safely.
+//    Throws if used outside <AuthProvider>.
+export function useAuth(): AuthContextType {
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error('useAuth must be used within an AuthProvider');
+    }
+    return context;
+}
