@@ -40,16 +40,22 @@ metadata.create_all(engine)
 app.mount("/images", StaticFiles(directory=IMAGE_ROOT), name="images")
 #app.mount("/files", StaticFiles(directory=LEARNING_MODULES_ROOT), name="files")
 
+"""
 @app.exception_handler(HTTPException)
 async def custom_http_exception_handler(request: Request, exc: HTTPException):
+"""    
+"""
+    Redirect on 401 Unauthorized, except for login endpoint or AJAX/API requests.
+    Otherwise, fallback to default JSON handler.
     """
-    Redirect on 401 Unauthorized, else fallback to default JSON handler.
-    """
-    if exc.status_code == status.HTTP_401_UNAUTHORIZED:
-        # Redirect to your login page; preserve next path so you can return after login
-        return RedirectResponse(url=f"/auth/login?next={request.url.path}")
+"""    if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+        # Prevent redirect loop: do not redirect if already on login page or if it's an API/AJAX request
+        if request.url.path not in ["/auth/login", "/auth/me"] and "application/json" not in request.headers.get("accept", ""):
+            return RedirectResponse(url=f"/auth/login?next={request.url.path}")
+        # For failed login attempts, return JSON error
+        return await default_http_exception_handler(request, exc)
     # For 403, 404, etc., render normal JSON error
-    return await default_http_exception_handler(request, exc)
+    return await default_http_exception_handler(request, exc)"""
 
 # include routers
 app.include_router(def_router)

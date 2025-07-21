@@ -74,7 +74,8 @@ users = Table(
         server_default=UserRole.utilisateur.value
     ),
     Column("created_at", DateTime(timezone=True), server_default=func.now()),
-    Column("metier", String(100), nullable=True))
+    Column("metier", String(100), nullable=True),
+    Column("verified", Boolean, nullable=False, default=False))
 
 # Learning
 # app/db/models.py

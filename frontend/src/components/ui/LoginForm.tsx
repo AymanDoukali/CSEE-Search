@@ -4,6 +4,7 @@ import type {LoginCredentials} from "../../types/auth.tsx";
 import {useNavigate} from "react-router";
 import TrainLoader from "./TrainLoader.tsx";
 import Alert from "./Alert.tsx";
+import ResetPasswordModal from "./ResetPasswordModal.tsx";
 
 function LoginForm() {
     const navigate = useNavigate();
@@ -41,7 +42,8 @@ function LoginForm() {
             };
 
             setLoading(true);
-            await login(creds);
+            const user = await login(creds);
+            console.log(user);
 
             console.log("Login successfully");
             // b) If successful, redirect or show success message
@@ -49,12 +51,17 @@ function LoginForm() {
         } catch (err) {
             await new Promise(res => setTimeout(res, 3000));
             // setError('Échec de la connexion. Veuillez vérifier vos identifiants.\n' + (err.message || ''));
-            if (err?.status === 400) {
+            if (err.status === 401) {
                 await new Promise(res => setTimeout(res, 3000));
 
                 setError('Échec de la connexion. Veuillez vérifier vos identifiants.');
             }
-            console.error(err);
+            else if (err.status === 403) {
+                setError('Veuillez activer votre adresse email avant de vous connecter. Un mail de vérification vient de vous être envoyé.');
+            }
+            else{
+                setError(err.response?.data?.detail || 'Une erreur est survenue lors de la connexion.');
+            }
         } finally {
             setLoading(false);
             passwordRef.current.value = '';
@@ -99,10 +106,14 @@ function LoginForm() {
 
             {error && <Alert message={error} type="error"/>}
 
-            <a className="label flex cursor-pointer hover:text-primary" href="/">
-                Mot de passe oublié ?
-            </a>
+            {/*Open Modal*/}
+            {/* The button to open modal */}
+            <label htmlFor="my_modal_7" className="label flex cursor-pointer hover:text-primary">Mot de passe oublié ?</label>
 
+            {/* Put this part before </body> tag */}
+            <input type="checkbox" id="my_modal_7" className="modal-toggle"/>
+            <ResetPasswordModal/>
+            {/*Open Modal*/}
             <button
                 className="btn btn-primary mt-4"
                 disabled={loading}

@@ -27,8 +27,11 @@ export interface SignUpCredentials {
 export interface AuthContextType {
     user: User | null
     loggedIn: boolean
-    login: (creds: LoginCredentials) => Promise<void>
+    login: (creds: LoginCredentials) => Promise<User | null>
     logout: () => void
     signUp: (signUpData: SignUpCredentials) => Promise<AxiosResponse<{ user: User; }>>
     loading: boolean
+    requestPasswordReset: (email:User['email']) => Promise<AxiosResponse<any, any> | null>
+    verifyEmail: (token: string) => Promise<AxiosResponse>
+    resetPassword: (token: string, password: string) => Promise<AxiosResponse<any, any> | null>
 }

@@ -1,5 +1,6 @@
 # app/auth.py - Updated to use HttpOnly cookies for token storage and provide /me & /logout endpoints
 from app.api.auth.auth_dependencies import get_current_user
+from app.api.routers.users import send_verification_email
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -64,7 +65,7 @@ def login(
     db: Session = Depends(get_db)
 ) -> UserOut:
     """
-    Authenticate user credentials, issue an HttpOnly cookie, and return user info.
+    Authenticate user credentials, check account verification, issue an HttpOnly cookie, and return user info.
     """
     # 1. Retrieve the user by email
     stmt = select(users).where(users.c.email == login_in.email)
@@ -72,17 +73,26 @@ def login(
 
     # 2. Validate password
     if not row or not verify_password(login_in.password, row["password_hash"]):
+        # Do NOT set any cookie if authentication fails
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials",
         )
 
-    # 3. Generate a JWT containing user ID and role
+    # 3. Check if account is verified
+    if not row.get("verified", True):
+        send_verification_email(row["id"], row["email"], db)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account not verified, Email verification sent.",
+        )
+
+    # 4. Generate a JWT containing user ID and role
     role_value = row["role"].value if hasattr(row["role"], "value") else str(row["role"])
     token_data = {"sub": str(row["id"]), "role": role_value}
     access_token = create_access_token(token_data)
 
-    # 4. Set HttpOnly, Secure cookie with the access token
+    # 5. Set HttpOnly, Secure cookie with the access token
     response.set_cookie(
         key="access_token",
         value=access_token,
@@ -93,7 +103,7 @@ def login(
         path="/",                # valid for all routes
     )
 
-    # 5. Build and return the UserOut schema
+    # 6. Build and return the UserOut schema
     return UserOut(
         id=row["id"],
         first=row["first"],
