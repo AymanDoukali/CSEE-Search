@@ -5,6 +5,8 @@ import ProfilePage from "./features/profile/ProfilePage.tsx";
 import {Outlet} from "react-router";
 import {useAuth} from "./context/AuthContext.tsx";
 import TrainLoader from "./components/ui/TrainLoader.tsx";
+import VerificationSuccessPage from "./features/verification/VerificationSuccessPage.tsx";
+import PasswordResetPage from "./features/passwordReset/PasswordResetPage.tsx";
 //import RequireAuth from './features/auth/RequireAuth'
 
 // lazy-loaded feature pages
@@ -38,6 +40,8 @@ export default function AppRouter() {
                 <Route element={<MainLayout/>}>
                     <Route path="/login" element={<LoginPage/>}/>
                     <Route path="/register" element={<LoginPage/>}/>
+                    <Route path="/verify-email" element={<VerificationSuccessPage/>}/>
+                    <Route path="/reset-password" element={<PasswordResetPage/>}/>
                     {/* more public routes */}
                 </Route>
                 {/* protected routes */}

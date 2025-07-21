@@ -25,7 +25,7 @@ function RegisterForm() {
         const password = passwordRef.current?.value || '';
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        const isValid =
+        /*const isValid =
             firstName &&
             lastName &&
             email &&
@@ -34,7 +34,45 @@ function RegisterForm() {
             /[A-Z]/.test(password) &&
             /[a-z]/.test(password) &&
             /[0-9]/.test(password) &&
-            /[!@#$%^&*(),.?":{}|<>]/.test(password);
+            /[!@#$%^&*(),.?":{}|<>]/.test(password);*/
+
+        const hasFirstName = !!firstName;
+        console.log('hasFirstName:', hasFirstName);
+
+        const hasLastName = !!lastName;
+        console.log('hasLastName:', hasLastName);
+
+        const hasEmail = !!email;
+        console.log('hasEmail:', hasEmail);
+
+        const hasValidPasswordLength = password.length >= 8;
+        console.log('hasValidPasswordLength:', hasValidPasswordLength);
+
+        const hasValidEmailFormat = emailRegex.test(email);
+        console.log('hasValidEmailFormat:', hasValidEmailFormat);
+
+        const hasUpperCase = /[A-Z]/.test(password);
+        console.log('hasUpperCase:', hasUpperCase);
+
+        const hasLowerCase = /[a-z]/.test(password);
+        console.log('hasLowerCase:', hasLowerCase);
+
+        const hasNumber = /[0-9]/.test(password);
+        console.log('hasNumber:', hasNumber);
+
+        const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+        console.log('hasSpecialChar:', hasSpecialChar);
+
+        const isValid =
+            hasFirstName &&
+            hasLastName &&
+            hasEmail &&
+            hasValidPasswordLength &&
+            hasValidEmailFormat &&
+            hasUpperCase &&
+            hasLowerCase &&
+            hasNumber &&
+            hasSpecialChar;
 
         return isValid;
     };
@@ -53,13 +91,14 @@ function RegisterForm() {
         e.preventDefault();
         setError(null);
         setSuccess(false);
-
+        console.log("handleSubmit");
         if (!validateInputs()) {
+            console.log("invalid");
             setError(
                 'Veuillez remplir correctement tous les champs :\n' +
                 'Le prénom et le nom ne doivent contenir que des lettres.\n' +
                 "L'email doit être valide et se terminer par @csignaux.com.\n" +
-                'Le mot de passe doit contenir au moins 8 caractères.'
+                'Le mot de passe doit comporter au moins 8 caractères, dont une majuscule, une minuscule, un chiffre et un caractère spécial.'
             );
             return;
         }
@@ -74,7 +113,7 @@ function RegisterForm() {
             };
             await signUp(signUpData);
             setSuccess(true);
-            setTimeout(() => navigate('/login'), 2000);
+            setTimeout(() => navigate('/login'), 5000);
         } catch (err) {
             console.error(err);
             if (typeof err === 'object' && err !== null && 'status' in err && (err as any).status === 409) {
@@ -129,12 +168,13 @@ function RegisterForm() {
                 className="input validator"
                 required
                 placeholder="Mot de passe"
-                minLength={12}
+                minLength={8}
                 pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
                 title="Le mot de passe doit inclure au moins 8 caractères, incluant au moins une majuscule, une minuscule et un chiffre"
                 ref={passwordRef}
                 onKeyDown={async e => {
                     if (!loading && e.key === 'Enter') {
+                        console.log("enter")
                         e.preventDefault();
                         await handleSubmit(e as React.FormEvent);
                     }

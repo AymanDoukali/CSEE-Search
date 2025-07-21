@@ -79,3 +79,20 @@ def reset_password(db: Session, user_id: int, new_password: str) -> None:
         .values(password_hash=hash_password(new_password))
     )
     db.commit()
+
+
+def get_user_by_email(db, email: str):
+    return db.execute(select(users).where(users.c.email == email)).mappings().first()
+
+def verify_user_email(db, user_id: int):
+    db.execute(
+        update(users).where(users.c.id == user_id).values(verified=True)
+    )
+    db.commit()
+
+def update_user_password(db: Session, user_id: int, new_password: str):
+    hashed = hash_password(new_password)
+    db.execute(
+        update(users).where(users.c.id == user_id).values(password_hash=hashed)
+    )
+    db.commit()

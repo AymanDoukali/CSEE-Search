@@ -56,6 +56,26 @@ class MetierIn(BaseModel):
 class RoleIn(BaseModel):
     role: str = Field(..., pattern="^(utilisateur|contributeur|admin)$")
 
+
+class PasswordResetRequestIn(BaseModel):
+    email: EmailStr
+
+    # Schemas for password reset endpoints
+class PasswordResetRequestOut(BaseModel):
+    success: bool
+    detail: str
+
+class PasswordResetOut(BaseModel):
+    success: bool
+    detail: str
+
 class PasswordResetIn(BaseModel):
-    old_password: str = Field(None, min_length=8)
+    token: str
     new_password: str = Field(..., min_length=8)
+
+class EmailVerifyIn(BaseModel):
+    token: str
+
+class EmailVerifyOut(BaseModel):
+    success: bool
+    detail: str

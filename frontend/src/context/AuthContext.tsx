@@ -31,7 +31,12 @@ export function AuthProvider({children}: { children: ReactNode }) {
     // 4. login(): calls your /auth/login endpoint, stores token & user
     async function login(creds: LoginCredentials) {
         const res = await api.post<User>('/auth/login', creds);
-        setUser(res.data);
+        if (res.statusText === 'OK') {
+            // If login is successful, set the user state
+            setUser(res.data);
+            return res.data;
+        }
+        return null;
     }
 
     // 5. logout(): clear user & auth header
@@ -47,15 +52,38 @@ export function AuthProvider({children}: { children: ReactNode }) {
         return await api.post<{ user: User }>('/users', signUpData);
     }
 
+    const requestPasswordReset = async (email: User['email']) => {
+        const res = await api.post('/users/request-password-reset', {email});
+        if (res.statusText === 'OK') {
+            return res;
+        }
+        return null;
+    }
+
+    const resetPassword = async (token: string, password: string) => {
+        console.log({token, new_password: password});
+        const res = await api.post('/users/reset-password', {token, new_password: password});
+        if (res.statusText === 'OK') {
+            return res;
+        }
+        return null;
+    }
+
+    const verifyEmail = async (token: string) => {
+        const res = await api.post('/users/verify-email', {token});
+        if (res.statusText === 'OK') {
+            return res.data;
+        }
+        return null;
+    }
 //    Expose `user`, `login`, and `logout` to consumers.
     return (
-        <AuthContext.Provider value={{user, login, logout, loggedIn, signUp, loading}}>
+        <AuthContext.Provider value={{user, login, logout, loggedIn, signUp, loading, requestPasswordReset, verifyEmail, resetPassword,}}>
             {children}
         </AuthContext.Provider>
     )
 
 }
-
 //    Custom hook to consume the AuthContext safely.
 //    Throws if used outside <AuthProvider>.
 export function useAuth(): AuthContextType {

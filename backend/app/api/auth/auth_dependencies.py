@@ -102,6 +102,13 @@ async def get_current_user(
             detail="User not found",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    
+    if not row.get("verified", True):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account not verified",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     # 4. Return Pydantic schema
     return UserRead(
