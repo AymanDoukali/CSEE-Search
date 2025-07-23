@@ -37,7 +37,7 @@ app.add_middleware(
 metadata.create_all(engine)
 
 # mount static images
-app.mount("/images", StaticFiles(directory=IMAGE_ROOT), name="images")
+#app.mount("/images", StaticFiles(directory=IMAGE_ROOT), name="images")
 #app.mount("/files", StaticFiles(directory=LEARNING_MODULES_ROOT), name="files")
 
 """

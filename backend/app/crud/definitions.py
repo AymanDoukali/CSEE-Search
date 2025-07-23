@@ -104,6 +104,9 @@ def update_definition(keyword: str, upd):
         )
         # 2) clear & re‐insert all refs…
         conn.execute(delete(mots_cles).where(mots_cles.c.id_objet == obj_id))
+        conn.execute(delete(in_refs).where(in_refs.c.id_objet == obj_id))
+        conn.execute(delete(pt_refs).where(pt_refs.c.id_objet == obj_id))
+        conn.execute(delete(principes).where(principes.c.id_objet == obj_id))
         # … same for in_refs, pt_refs, principes …
         # 3) re‐insert new lists (including mots_cles)
         if upd.mots_cles:
@@ -111,6 +114,22 @@ def update_definition(keyword: str, upd):
                 insert(mots_cles),
                 [{"mot_cle": k, "id_objet": obj_id} for k in upd.mots_cles]
             )
+        if upd.in_refs:
+            conn.execute(
+                insert(in_refs),
+                [{"in_ref": k, "id_objet": obj_id} for k in upd.in_refs]
+            )
+        if upd.pt_refs:
+            conn.execute(
+                insert(pt_refs),
+                [{"pt_ref": k, "id_objet": obj_id} for k in upd.pt_refs]
+            )
+        if upd.principes:
+            conn.execute(
+                insert(principes),
+                [{"principe_ref": k, "id_objet": obj_id} for k in upd.principes]
+            )
+
         # … same for in_refs, pt_refs, principes …
     return get_details(keyword)
 
@@ -141,6 +160,28 @@ def patch_definition(keyword: str, patch):
                     insert(mots_cles),
                     [{"mot_cle": k, "id_objet": obj_id} for k in patch.mots_cles]
                 )
+        if patch.in_refs is not None:
+            conn.execute(delete(in_refs).where(in_refs.c.id_objet == obj_id))
+            if patch.in_refs:
+                conn.execute(
+                    insert(in_refs),
+                    [{"in_ref": k, "id_objet": obj_id} for k in patch.in_refs]
+                )
+        if patch.pt_refs is not None:
+            conn.execute(delete(pt_refs).where(pt_refs.c.id_objet == obj_id))
+            if patch.pt_refs:
+                conn.execute(
+                    insert(pt_refs),
+                    [{"pt_ref": k, "id_objet": obj_id} for k in patch.pt_refs]
+                )
+        if patch.principes is not None:
+            conn.execute(delete(principes).where(principes.c.id_objet == obj_id))
+            if patch.principes:
+                conn.execute(
+                    insert(principes),
+                    [{"principe_ref": k, "id_objet": obj_id} for k in patch.principes]
+                )
+            
         # … same for in_refs, pt_refs, principes …
     return get_details(keyword)
 
@@ -219,3 +260,24 @@ def delete_principe_ref(keyword: str, principe_ref: str) -> bool:
             )
         )
     return res.rowcount > 0
+
+def list_objets_with_keywords():
+    with engine.connect() as conn:
+        stmt = select(
+            objets.c.id_objet,
+            objets.c.objet,
+            objets.c.definition
+        )
+        rows = conn.execute(stmt).all()
+        result = []
+        for row in rows:
+            mots = conn.execute(
+                select(mots_cles.c.mot_cle).where(mots_cles.c.id_objet == row.id_objet)
+            ).scalars().all()
+            result.append({
+                "id_objet": row.id_objet,
+                "objet": row.objet,
+                "definition": row.definition,
+                "mots_cles": mots
+            })
+        return result

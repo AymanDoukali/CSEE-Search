@@ -26,4 +26,4 @@ def list_images_for_keyword(keyword: str, engine: Engine) -> list[str]:
            and fname.lower().endswith((".png", ".jpg", ".jpeg", ".gif"))
     ]
     # return full URLs or paths
-    return [f"/images/{keyword}/{fname}" for fname in files]
+    return [f"{fname}" for fname in files]

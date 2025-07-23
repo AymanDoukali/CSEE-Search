@@ -1,14 +1,11 @@
 import {useAuth} from "../../context/AuthContext.tsx";
-import TrainLoader1 from "../../components/ui/TrainLoader1.tsx";
-import TrainLoader2 from "../../components/ui/TrainLoader2.tsx";
-import TrainLoader3 from "../../components/ui/TrainLoader3.tsx";
 import TrainLoader from "../../components/ui/TrainLoader.tsx";
-import {useState} from "react";
+import {useNavigate} from "react-router";
 
 function HomePage() {
+    const navigate = useNavigate();
     const {logout, user} = useAuth();
-    const [loading, setLoading] = useState(true);
-    setTimeout(()=> setLoading(false), 5000);
+    // const [loading, setLoading] = useState(true);
 
     return (
         <div>
@@ -17,9 +14,10 @@ function HomePage() {
             <br/>
             <p>You are logged in as:</p>
             <p>{`Hi ${user?.first} ${user?.last}`}</p>
-            {loading && <TrainLoader/>}
+            {/*{loading && <TrainLoader/>}*/}
 
             <button className="btn" onClick={() => logout()}>Log out</button>
+            <button className="btn" onClick={() => navigate("/definitions")}>Definitions</button>
         </div>
     );
 }

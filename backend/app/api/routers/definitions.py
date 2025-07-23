@@ -30,8 +30,10 @@ def define(keyword: str):
 
 @router.get("/", response_model=List[schemas.DefinitionResponse])
 def list_defs():
-    entries = definitions.list_definitions()
-    return [schemas.DefinitionResponse(**e) for e in entries]
+    #entries = definitions.list_definitions()
+    #return [schemas.DefinitionResponse(**e) for e in entries]
+    results = definitions.list_objets_with_keywords()
+    return [schemas.DefinitionResponse(**e) for e in results]
 
 @router.get("/{keyword}/details", response_model=schemas.DetailedDefinition)
 def details(keyword: str):
