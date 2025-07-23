@@ -7,6 +7,8 @@ import {useAuth} from "./context/AuthContext.tsx";
 import TrainLoader from "./components/ui/TrainLoader.tsx";
 import VerificationSuccessPage from "./features/verification/VerificationSuccessPage.tsx";
 import PasswordResetPage from "./features/passwordReset/PasswordResetPage.tsx";
+import {DefinitionsContextProvider} from "./context/DefinitionsContext.tsx";
+import DefinitionDetailsPage from "./features/definitions/DefinitionDetailsPage.tsx";
 //import RequireAuth from './features/auth/RequireAuth'
 
 // lazy-loaded feature pages
@@ -62,7 +64,14 @@ export default function AppRouter() {
                         <Route path="profile" element={<ProfilePage /* your progress page */ />}/>
 
                         {/* Definitions/Search */}
-                        <Route path="definitions" element={<DefinitionsPage/>}/>
+                        <Route path="definitions" element={
+                            <DefinitionsContextProvider>
+                                <Outlet/>
+                            </DefinitionsContextProvider>
+                        }>
+                            <Route index element={<DefinitionsPage/>}/>
+                            <Route path=":objectName" element={<DefinitionDetailsPage />} />
+                        </Route>
                         {/*<Route index element={<HomePage/>}/>*/}
                         {/*<Route path=":keyword" element={<DefDetail/>}/>*/}
 

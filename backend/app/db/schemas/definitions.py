@@ -6,7 +6,7 @@ from pydantic import BaseModel
 class DefinitionResponse(BaseModel):
     objet: str
     definition: str
-    mot_cle: Optional[str] = None
+    mots_cles: Optional[List[str]] = []
 
 class DetailedDefinition(BaseModel):
     objet: str
@@ -16,6 +16,7 @@ class DetailedDefinition(BaseModel):
     in_refs: List[str]
     pt_refs: List[str]
     principes: List[str]
+    
 
 class DefinitionCreate(BaseModel):
     objet: str
