@@ -47,7 +47,7 @@ def details(keyword: str):
 @router.post("/", response_model=schemas.DetailedDefinition,
              status_code=status.HTTP_201_CREATED)
 def create(defn: schemas.DefinitionCreate,
-           current_user=Depends(require_roles(["contributeur"]))):
+           current_user=Depends(require_roles(["contributeur", "admin"]))):
     result = definitions.create_definition(defn)
     return schemas.DetailedDefinition(**result)
 
@@ -59,7 +59,7 @@ def create(defn: schemas.DefinitionCreate,
     summary="Partially update a definition (including its text)"
 )
 def patch(keyword: str, patch: schemas.DefinitionPatch,
-          current_user=Depends(require_roles(["contributeur"]))):
+          current_user=Depends(require_roles(["contributeur", "admin"]))):
     result = definitions.patch_definition(keyword, patch)
     if not result:
         raise HTTPException(404, f"Keyword '{keyword}' not found")
@@ -73,7 +73,7 @@ def patch(keyword: str, patch: schemas.DefinitionPatch,
     summary="Fully replace a definition (including the text)"
 )
 def update(keyword: str, upd: schemas.DefinitionUpdate,
-           current_user=Depends(require_roles(["contributeur"]))):
+           current_user=Depends(require_roles(["contributeur", "admin"]))):
     result = definitions.update_definition(keyword, upd)
     if not result:
         raise HTTPException(404, f"Keyword '{keyword}' not found")
@@ -84,7 +84,7 @@ def update(keyword: str, upd: schemas.DefinitionUpdate,
 @router.delete("/{keyword}",
                status_code=status.HTTP_204_NO_CONTENT)
 def delete_def(keyword: str,
-               current_user=Depends(require_roles(["contributeur"]))):
+               current_user=Depends(require_roles(["contributeur", "admin"]))):
     success = definitions.delete_definition(keyword)
     if not success:
         raise HTTPException(404, f"Keyword '{keyword}' not found")
@@ -96,7 +96,7 @@ def delete_def(keyword: str,
 )
 def delete_keyword(keyword: str, 
                    mot_cle: str,
-                   current_user=Depends(require_roles(["contributeur"]))):
+                   current_user=Depends(require_roles(["contributeur", "admin"]))):
     if not definitions.delete_mot_cle(keyword, mot_cle):
         # differentiate between object-not-found vs keyword-not-found if you like
         raise HTTPException(
@@ -111,7 +111,7 @@ def delete_keyword(keyword: str,
 )
 def delete_in_ref(keyword: str, 
                   in_ref: str,
-                  current_user=Depends(require_roles(["contributeur"]))):
+                  current_user=Depends(require_roles(["contributeur", "admin"]))):
     if not definitions.delete_in_ref(keyword, in_ref):
         raise HTTPException(
             status_code=404,
@@ -125,7 +125,7 @@ def delete_in_ref(keyword: str,
 )
 def delete_pt_ref(keyword: str, 
                   pt_ref: str,
-                  current_user=Depends(require_roles(["contributeur"]))):
+                  current_user=Depends(require_roles(["contributeur", "admin"]))):
     if not definitions.delete_pt_ref(keyword, pt_ref):
         raise HTTPException(
             status_code=404,
@@ -139,7 +139,7 @@ def delete_pt_ref(keyword: str,
 )
 def delete_principe_ref(keyword: str, 
                         principe_ref: str,
-                        current_user=Depends(require_roles(["contributeur"]))):
+                        current_user=Depends(require_roles(["contributeur", "admin"]))):
     if not definitions.delete_principe_ref(keyword, principe_ref):
         raise HTTPException(
             status_code=404,

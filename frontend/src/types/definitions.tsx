@@ -15,4 +15,7 @@ export interface DefinitionsContextType {
     getDefinitionDetails: (objectName: string) => Promise<Objet>;
     getObjectImages: (objectName: string) => Promise<{ images: string[] }>;
     getImage: (objectName: string, imageName: string) => Promise<string | null>;
+    deleteDefinition: (objectName: string) => Promise<boolean>;
+    updateDefinition: (objectName: string, definitionData: Objet) => Promise<Objet>;
+    addDefinition: (definitionData: Objet) => Promise<Objet>;
 }

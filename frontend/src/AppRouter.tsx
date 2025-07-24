@@ -70,7 +70,8 @@ export default function AppRouter() {
                             </DefinitionsContextProvider>
                         }>
                             <Route index element={<DefinitionsPage/>}/>
-                            <Route path=":objectName" element={<DefinitionDetailsPage />} />
+                            <Route path=":objectName" element={<DefinitionDetailsPage isNew={false}/>}/>
+                            <Route path="new" element={<DefinitionDetailsPage isNew={true}/>}/>
                         </Route>
                         {/*<Route index element={<HomePage/>}/>*/}
                         {/*<Route path=":keyword" element={<DefDetail/>}/>*/}
