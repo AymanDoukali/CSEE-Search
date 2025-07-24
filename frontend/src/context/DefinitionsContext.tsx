@@ -50,8 +50,28 @@ export function DefinitionsContextProvider({children}: { children: ReactNode }) 
         }
     }
 
+    const deleteDefinition = async (objectName: string) => {
+        const res = await api.delete(`/definitions/${objectName}`);
+        return res.statusText === 'OK';
+    }
+
+    const updateDefinition = async (objectName: string, definitionData) => {
+        const res = await api.put(`/definitions/${objectName}`, definitionData);
+        if (res.statusText === 'OK') {
+            return res.data as Objet;
+        }
+        throw new Error("Failed to update definition");
+    }
+
+    const addDefinition = async (definitionData) => {
+        const res = await api.post('/definitions', definitionData);
+        if (res.statusText === 'Created') {
+            return res.data as Objet;
+        }
+        throw new Error("Failed to add definition");
+    }
     return (
-        <DefinitionsContext.Provider value={{getDefinitions, getDefinitionDetails, getObjectImages, getImage}}>
+        <DefinitionsContext.Provider value={{getDefinitions, getDefinitionDetails, getObjectImages, getImage, deleteDefinition, updateDefinition, addDefinition}}>
             {children}
         </DefinitionsContext.Provider>
     )

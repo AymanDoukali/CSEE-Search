@@ -41,7 +41,7 @@ function DefinitionsPage() {
                 {label: "Glossaire technique", url: "/definitions"}]}/>
             <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary">Glossaire technique</h1>
             {/*<p>This page will display definitions of various terms.</p>*/}
-            <div className="flex flex-col justify-center md:flex-row md:justify-between">
+            <div className="flex flex-col justify-center gap-2 md:flex-row md:justify-between">
                 <label className="input mx-auto w-full">
                     <svg className="h-[1em] opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                         <g
@@ -63,13 +63,20 @@ function DefinitionsPage() {
 
                     />
                 </label>
+                <button className="btn btn-square btn-primary hover:scale-105"
+                onClick={() => navigate('/definitions/new')}>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                         stroke="currentColor" className="size-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                </button>
             </div>
             <div className="overflow-x-auto py-4">
                 <table className="table">
                     {/* head */}
                     <thead>
                     <tr>
-                        <th></th>
+                    <th></th>
                         <th>Objet</th>
                         <th>Définition</th>
                         <th>Mots-clés</th>
