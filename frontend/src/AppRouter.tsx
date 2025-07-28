@@ -9,6 +9,7 @@ import VerificationSuccessPage from "./features/verification/VerificationSuccess
 import PasswordResetPage from "./features/passwordReset/PasswordResetPage.tsx";
 import {DefinitionsContextProvider} from "./context/DefinitionsContext.tsx";
 import DefinitionDetailsPage from "./features/definitions/DefinitionDetailsPage.tsx";
+import LoginLayout from "./components/layout/LoginLayout.tsx";
 //import RequireAuth from './features/auth/RequireAuth'
 
 // lazy-loaded feature pages
@@ -39,7 +40,7 @@ export default function AppRouter() {
         <BrowserRouter>
             <Routes>
                 {/* public */}
-                <Route element={<MainLayout/>}>
+                <Route element={<LoginLayout/>}>
                     <Route path="/login" element={<LoginPage/>}/>
                     <Route path="/register" element={<LoginPage/>}/>
                     <Route path="/verify-email" element={<VerificationSuccessPage/>}/>
