@@ -1,24 +1,51 @@
 import {useAuth} from "../../context/AuthContext.tsx";
-import TrainLoader from "../../components/ui/TrainLoader.tsx";
 import {useNavigate} from "react-router";
+import Breadcrumbs from "../../components/ui/Breadcrumbs.tsx";
 
 function HomePage() {
     const navigate = useNavigate();
-    const {logout, user} = useAuth();
-    // const [loading, setLoading] = useState(true);
+    const {user} = useAuth();
+    const {first, last} = user as { first: string, last: string };
+
+    const upperCaseFirst = (str: string) => {
+        if (!str) return '';
+        return str.charAt(0).toUpperCase() + str.slice(1);
+    }
 
     return (
-        <div>
-            <h1>Welcome to the Home Page</h1>
-            <p>This is the main page of our application.</p>
-            <br/>
-            <p>You are logged in as:</p>
-            <p>{`Hi ${user?.first} ${user?.last}`}</p>
-            {/*{loading && <TrainLoader/>}*/}
+        <div className="px-4">
+            <Breadcrumbs links={[{label: "Acceuil", url: "/"}]}/>
 
-            <button className="btn" onClick={() => logout()}>Log out</button>
-            <button className="btn" onClick={() => navigate("/definitions")}>Definitions</button>
+            <div className="py-4">
+                <h1 className="text-2xl font-bold">Bonjour {upperCaseFirst(first) + " " + upperCaseFirst(last)} !
+                     <span
+                        className="text-3xl"> &#x1F44B;</span></h1>
+
+
+                <div>
+                    {/*A la une*/}
+                </div>
+
+                <div>
+                    {/*Formations suivis récéments*/}
+                </div>
+
+                <div
+                    className="flex flex-row w-full gap-4 justify-center items-center flex-wrap mt-4 border-neutral-100 border-2 py-6 px-20 rounded-lg">
+                    {/*Fonctionnalités */}
+                    <button className="btn h-20 w-50 flex flex-col justify-center items-center"
+                            onClick={() => navigate("/definitions")}>
+                        Glossaire
+                    </button>
+                    <button className="btn h-20 w-50" onClick={()=> navigate("/learning")}>Formations</button>
+                    <button className="btn h-20 w-50">Chatbot IA</button>
+                    <button className="btn h-20 w-50">Ressources</button>
+                    <button className="btn h-20 w-50">Admin</button>
+                </div>
+
+            </div>
         </div>
+
     );
 }
 
