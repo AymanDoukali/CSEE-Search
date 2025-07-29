@@ -30,16 +30,88 @@ def create_module(db: Session, data: ModuleCreate) -> dict:
     return result.mappings().first()
 
 def list_modules(db: Session) -> list[dict]:
-    """Return all modules."""
-    return db.execute(select(modules)).mappings().all()
+    """
+    Return all modules, each with its prerequisites and metiers.
+    """
+    module_rows = db.execute(select(modules)).mappings().all()
+    result = []
+    for mod in module_rows:
+        module_id = mod["id"]
+
+        # Prerequisites
+        prereq_stmt = (
+            select(modules)
+            .select_from(
+                module_prerequisites.join(
+                    modules,
+                    module_prerequisites.c.required_module_id == modules.c.id
+                )
+            )
+            .where(module_prerequisites.c.module_id == module_id)
+        )
+        prerequisites = db.execute(prereq_stmt).mappings().all()
+
+        # Metiers
+        metier_stmt = (
+            select(metier)
+            .select_from(
+                module_metiers.join(
+                    metier,
+                    module_metiers.c.metier_id == metier.c.id
+                )
+            )
+            .where(module_metiers.c.module_id == module_id)
+        )
+        metiers = db.execute(metier_stmt).mappings().all()
+
+        mod_dict = dict(mod)
+        mod_dict["prerequisites"] = prerequisites
+        mod_dict["metiers"] = metiers
+        result.append(mod_dict)
+    return result
 
 def get_module(db: Session, module_id: int) -> dict:
-    """Fetch a single module by ID, or raise 404."""
+    """
+    Fetch a single module by ID, including its prerequisites and metiers.
+    Raises 404 if not found.
+    """
+    # Fetch module
     stmt = select(modules).where(modules.c.id == module_id)
     row = db.execute(stmt).mappings().first()
     if not row:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Module not found")
-    return row
+
+    # Fetch prerequisites
+    prereq_stmt = (
+        select(modules)
+        .select_from(
+            module_prerequisites.join(
+                modules,
+                module_prerequisites.c.required_module_id == modules.c.id
+            )
+        )
+        .where(module_prerequisites.c.module_id == module_id)
+    )
+    prerequisites = db.execute(prereq_stmt).mappings().all()
+
+    # Fetch metiers
+    metier_stmt = (
+        select(metier)
+        .select_from(
+            module_metiers.join(
+                metier,
+                module_metiers.c.metier_id == metier.c.id
+            )
+        )
+        .where(module_metiers.c.module_id == module_id)
+    )
+    metiers = db.execute(metier_stmt).mappings().all()
+
+    # Combine all details
+    result = dict(row)
+    result["prerequisites"] = prerequisites
+    result["metiers"] = metiers
+    return result
 
 def update_module(db: Session, module_id: int, data: ModuleUpdate) -> dict:
     """
@@ -397,7 +469,8 @@ def list_module_files(db: Session, user, module_id: int) -> list[str]:
     ]
 
     # 5. Build URL paths
-    return [f"/files/{folder}/{fname}" for fname in files]
+    #return [f"/files/{folder}/{fname}" for fname in files]
+    return [f"{fname}" for fname in files]
 
 def get_module_file_path(
     db: Session,

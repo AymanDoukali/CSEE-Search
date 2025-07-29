@@ -38,9 +38,9 @@ function HomePage() {
                         Glossaire
                     </button>
                     <button className="btn h-20 w-50" onClick={()=> navigate("/learning")}>Formations</button>
-                    <button className="btn h-20 w-50">Chatbot IA</button>
-                    <button className="btn h-20 w-50">Ressources</button>
-                    <button className="btn h-20 w-50">Admin</button>
+                    <button className="btn h-20 w-50" onClick={()=> alert("coming soon...")}>Chatbot IA</button>
+                    <button className="btn h-20 w-50" onClick={()=> alert("coming soon...")}>Ressources</button>
+                    <button className="btn h-20 w-50" onClick={()=> alert("coming soon...")}>Admin</button>
                 </div>
 
             </div>

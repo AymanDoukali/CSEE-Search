@@ -30,6 +30,9 @@ class ModuleRead(ModuleBase):
     class Config:
         from_attributes = True
 
+
+
+
 # app/db/schemas/module.py
 from pydantic import BaseModel, Field
 
@@ -66,5 +69,23 @@ class MetierRead(BaseModel):
     class Config:
         from_attributes = True
 
+class ModuleSummary(BaseModel):
+    """
+    Summary schema for modules, used in lists.
+    """
+    id: int
+    title: str
+    description: Optional[str] = None
 
+class ModuleDetails(ModuleRead):
+    """Detailed view of a module, including prerequisites and métiers."""
+    id: int
+    title: str
+    description: Optional[str]
+    is_restricted: bool
+    folder_name: str
+    created_at: datetime
+    updated_at: datetime
+    prerequisites: list[ModuleSummary] = []
+    metiers: list[MetierRead] = []
 

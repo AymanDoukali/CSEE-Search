@@ -1,22 +1,22 @@
-# app/api/v1/routers/module.py
-
 import mimetypes
 import os
-from pathlib import Path
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import FileResponse
 from typing import List
-
 from sqlalchemy.orm import Session
 
 from app.api.auth.auth_dependencies import get_current_user, require_roles
 from app.db.database import get_db
 from app.db.schemas.module import (
-    ModuleCreate, ModuleRead, ModuleUpdate
+    ModuleCreate, ModuleDetails, ModuleRead, ModuleUpdate, PrerequisiteCreate,
+    ModuleMetierAssign, MetierRead
 )
 from app.crud.module import (
     create_module, get_module_file_path, list_available_modules, list_modules,
-    get_module, update_module, delete_module
+    get_module, update_module, delete_module,
+    list_module_prerequisites, add_module_prerequisite, remove_module_prerequisite,
+    list_module_metiers, add_module_metier, remove_module_metier,
+    list_module_files
 )
 
 router = APIRouter(
@@ -41,12 +41,12 @@ def api_create_module(
 
 @router.get(
     "",
-    response_model=List[ModuleRead]
+    response_model=List[ModuleDetails]
 )
 def api_list_modules(db: Session = Depends(get_db)):
-    """List all modules (admins can see all; users see filtered via business logic later)."""
+    """List all modules"""
     rows = list_modules(db)
-    return [ModuleRead(**r) for r in rows]
+    return [ModuleDetails(**r) for r in rows]
 
 @router.get(
     "/available",
@@ -66,15 +66,29 @@ def api_list_available_modules(
 
 @router.get(
     "/{module_id}",
-    response_model=ModuleRead
+    response_model=ModuleDetails
 )
 def api_get_module(
     module_id: int,
     db: Session = Depends(get_db)
 ):
-    """Get details of a single module."""
+    """Get details of a single module, including prerequisites and metiers."""
     row = get_module(db, module_id)
-    return ModuleRead(**row)
+
+    print("\n\n\n\n", row, "\n\n\n\n")
+
+    module = ModuleDetails(**row)
+
+    print("\n\n\n\n", module, "\n\n\n\n")
+    # Get prerequisites
+    #prereq_rows = list_module_prerequisites(db, module_id)
+    #module.prerequisites = [ModuleDetails(**r) for r in prereq_rows]
+
+    # Get metiers
+    #metier_rows = list_module_metiers(db, module_id)
+    #module.metiers = [ModuleDetails(**r) for r in metier_rows]
+
+    return module
 
 @router.patch(
     "/{module_id}",
@@ -101,25 +115,6 @@ def api_delete_module(
 ):
     """Admin: Delete a module and all its associations."""
     delete_module(db, module_id)
-
-
-# app/api/v1/routers/module.py
-
-from fastapi import Depends, status
-from typing import List
-
-from sqlalchemy.orm import Session
-
-from app.api.auth.auth_dependencies import require_roles
-from app.db.database import get_db
-from app.db.schemas.module import ModuleRead, PrerequisiteCreate
-from app.crud.module import (
-    list_module_prerequisites,
-    add_module_prerequisite,
-    remove_module_prerequisite
-)
-
-# … existing `router = APIRouter…` setup …
 
 @router.get(
     "/{module_id}/prerequisites",
@@ -169,26 +164,6 @@ def api_remove_prerequisite(
     """
     remove_module_prerequisite(db, module_id, required_module_id)
 
-
-# … existing imports above …
-from fastapi import Depends, status
-from typing import List
-
-from sqlalchemy.orm import Session
-
-from app.api.auth.auth_dependencies import require_roles
-from app.db.database import get_db
-from app.db.schemas.module import (
-    ModuleMetierAssign, MetierRead
-)
-from app.crud.module import (
-    list_module_metiers,
-    add_module_metier,
-    remove_module_metier
-)
-
-# … existing `router = APIRouter…` setup …
-
 @router.get(
     "/{module_id}/metiers",
     response_model=List[MetierRead],
@@ -236,16 +211,6 @@ def api_remove_metier(
     Admin: Unassign a métier from a module.
     """
     remove_module_metier(db, module_id, metier_id)
-
-from fastapi import Depends
-from typing import List
-from sqlalchemy.orm import Session
-
-from app.api.auth.auth_dependencies import get_current_user
-from app.db.database import get_db
-from app.crud.module import list_module_files
-from fastapi import APIRouter
-
 
 @router.get(
     "/{module_id}/files",

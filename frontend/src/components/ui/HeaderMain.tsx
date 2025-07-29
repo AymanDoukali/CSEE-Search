@@ -32,9 +32,9 @@ function HeaderMain() {
 
                     </div>
                 </div>
-                <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-1 w-52 p-2 shadow-sm">
+                <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-1 w-auto p-2 shadow-sm">
                     <li>
-                        <a onClick={handleOnSignOut}>Se déconnecter</a>
+                        <a className="text-nowrap" onClick={handleOnSignOut}>Se déconnecter</a>
                     </li>
                 </ul>
             </div>

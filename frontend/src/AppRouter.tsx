@@ -10,6 +10,8 @@ import PasswordResetPage from "./features/passwordReset/PasswordResetPage.tsx";
 import {DefinitionsContextProvider} from "./context/DefinitionsContext.tsx";
 import DefinitionDetailsPage from "./features/definitions/DefinitionDetailsPage.tsx";
 import LoginLayout from "./components/layout/LoginLayout.tsx";
+import {LearningContextProvider} from "./context/LearningContext.tsx";
+import ModulePage from "./features/learning/ModulePage.tsx";
 //import RequireAuth from './features/auth/RequireAuth'
 
 // lazy-loaded feature pages
@@ -55,12 +57,6 @@ export default function AppRouter() {
                         {/* Dashboard */}
                         <Route index element={<HomePage/>}/>
 
-                        {/* Learning */}
-                        <Route path="learning">
-                            <Route index element={<LearningPage/>}/>
-                            {/*<Route path=":moduleId" element={<ModuleDetail />} />*/}
-                        </Route>
-
                         {/* Profile */}
                         <Route path="profile" element={<ProfilePage /* your progress page */ />}/>
 
@@ -73,6 +69,21 @@ export default function AppRouter() {
                             <Route index element={<DefinitionsPage/>}/>
                             <Route path=":objectName" element={<DefinitionDetailsPage isNew={false}/>}/>
                             <Route path="new" element={<DefinitionDetailsPage isNew={true}/>}/>
+                        </Route>
+
+                        {/* Learning */}
+                        {/*<Route path="learning">*/}
+                        {/*    <Route index element={<LearningPage/>}/>*/}
+                        {/*    /!*<Route path=":moduleId" element={<ModuleDetail />} />*!/*/}
+                        {/*</Route>*/}
+
+                        <Route path={"learning"} element={
+                            <LearningContextProvider>
+                                <Outlet/>
+                            </LearningContextProvider>
+                        }>
+                            <Route index element={<LearningPage/>}/>
+                            <Route path=":moduleId" element={<ModulePage/>}/>
                         </Route>
                         {/*<Route index element={<HomePage/>}/>*/}
                         {/*<Route path=":keyword" element={<DefDetail/>}/>*/}
