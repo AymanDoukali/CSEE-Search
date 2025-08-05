@@ -84,6 +84,9 @@ def reset_password(db: Session, user_id: int, new_password: str) -> None:
 def get_user_by_email(db, email: str):
     return db.execute(select(users).where(users.c.email == email)).mappings().first()
 
+def get_user_by_id(db, user_id: int):
+    return db.execute(select(users).where(users.c.id == user_id)).mappings().first()
+
 def verify_user_email(db, user_id: int):
     db.execute(
         update(users).where(users.c.id == user_id).values(verified=True)

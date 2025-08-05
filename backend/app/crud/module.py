@@ -1,5 +1,6 @@
 # app/crud/module.py
 
+import os
 from sqlalchemy import select, insert, update, delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -10,7 +11,7 @@ from app.db.schemas.module import ModuleCreate, ModuleUpdate
 
 def create_module(db: Session, data: ModuleCreate) -> dict:
     """
-    Insert a new module into the database.
+    Insert a new module into the database and create its folder.
     Raises 400 if title or folder_name already exist.
     """
     new_mod = data.dict()
@@ -21,6 +22,14 @@ def create_module(db: Session, data: ModuleCreate) -> dict:
                    .returning(*modules.c)
         )
         db.commit()
+        
+        # Create the module folder
+        folder_name = new_mod.get("folder_name")
+        if folder_name:
+            LEARNING_MODULES_ROOT = os.getenv("LEARNING_MODULES_ROOT", "../../../src/Learning")
+            folder_path = os.path.join(os.path.abspath(LEARNING_MODULES_ROOT), folder_name)
+            os.makedirs(folder_path, exist_ok=True)
+        
     except IntegrityError as e:
         db.rollback()
         raise HTTPException(
@@ -135,14 +144,28 @@ def update_module(db: Session, module_id: int, data: ModuleUpdate) -> dict:
 
 def delete_module(db: Session, module_id: int) -> None:
     """
-    Delete a module.
+    Delete a module and its associated folder.
     Cascades will clear related prerequisites/metiers/progress.
     """
     stmt = select(modules).where(modules.c.id == module_id)
-    if not db.execute(stmt).first():
+    module_row = db.execute(stmt).mappings().first()
+    if not module_row:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Module not found")
+    
+    # Get folder name before deletion
+    folder_name = module_row.get("folder_name")
+    
+    # Delete from database
     db.execute(delete(modules).where(modules.c.id == module_id))
     db.commit()
+    
+    # Delete the module folder if it exists
+    if folder_name:
+        LEARNING_MODULES_ROOT = os.getenv("LEARNING_MODULES_ROOT", "../../../src/Learning")
+        folder_path = os.path.join(os.path.abspath(LEARNING_MODULES_ROOT), folder_name)
+        if os.path.exists(folder_path):
+            import shutil
+            shutil.rmtree(folder_path)
 
 # app/crud/module.py
 
@@ -367,31 +390,42 @@ from app.db.models import (
 def list_available_modules(db: Session, user) -> list[dict]:
     """
     Fetch all modules that the user is allowed to access:
-      - Module is unrestricted OR user.metier matches one of its assigned métiers.
-      - For every prerequisite of the module, the user has a 'validated' progress status.
-
-    Raises 404 if user.metier is None (optional).
+      - Admins can access all modules
+      - For regular users:
+        - If module has assigned métiers: user's metier must be included
+        - If module has no assigned métiers: any user meeting prerequisites can access
+        - User must have validated all prerequisite modules
     """
-    # Alias tables for readability
+    # If user is admin, return all modules
+    if user.role == "admin":
+        return db.execute(select(modules)).mappings().all()
+
+    # Regular user logic
     m = modules
     mm = module_metiers
     p = module_prerequisites
     up = user_progress
 
-    # 1. Metier filter: either unrestricted or user.metier in module_metiers
-    metier_ok = or_(
-        m.c.is_restricted == False,
-        exists(
-            select(1).where(
-                mm.c.module_id == m.c.id,
-                mm.c.metier_id == user.metier
-            )
+    # 1. Metier filter: either module has no metiers OR user's metier is included
+    has_metiers = exists(
+        select(1).where(mm.c.module_id == m.c.id)
+    )
+    
+    user_metier_matches = exists(
+        select(1)
+        .select_from(mm.join(metier, mm.c.metier_id == metier.c.id))
+        .where(
+            mm.c.module_id == m.c.id,
+            metier.c.name == user.metier
         )
+    )
+    
+    metier_ok = or_(
+        not_(has_metiers),  # No metiers assigned to module
+        user_metier_matches  # User's metier matches assigned metiers
     )
 
     # 2. Prerequisite filter: no unmet prerequisites exist
-    #    An unmet prerequisite is one whose required_module_id either has no progress row
-    #    or has a progress row not equal to 'validated'.
     unmet_prereq_exists = exists(
         select(1).where(
             p.c.module_id == m.c.id,
@@ -418,8 +452,7 @@ def list_available_modules(db: Session, user) -> list[dict]:
         )
     )
 
-    rows = db.execute(stmt).mappings().all()
-    return rows
+    return db.execute(stmt).mappings().all()
 
 from fastapi import HTTPException, status
 from sqlalchemy import select, exists, and_, or_, not_
@@ -437,6 +470,8 @@ def list_module_files(db: Session, user, module_id: int) -> list[str]:
     """
     # 1. Check metier & prerequisites via same logic as list_available_modules
     from app.crud.module import list_available_modules
+    import os
+
     allowed_ids = {m["id"] for m in list_available_modules(db, user)}
     if module_id not in allowed_ids:
         raise HTTPException(

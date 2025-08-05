@@ -94,7 +94,7 @@ function DefinitionDetailsPage(props: { isNew: boolean; }) {
         if (!readOnly && objectName) {
             const updateData = {
                 definition: definition.definition,
-                dossier: definition.dossier,
+                dossier: true,
                 mots_cles: definition.mots_cles,
                 in_refs: definition.in_refs,
                 pt_refs: definition.pt_refs,

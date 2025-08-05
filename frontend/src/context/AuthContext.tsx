@@ -17,7 +17,6 @@ export function AuthProvider({children}: { children: ReactNode }) {
         const fetchUser = async () => {
             try {
                 const res = await api.get<User>('/auth/me'); // expects user JSON if cookie valid
-                console.log(res);
                 setUser(res.data);
             } catch {
                 setUser(null); // if 401, keep user = null
@@ -61,7 +60,6 @@ export function AuthProvider({children}: { children: ReactNode }) {
     }
 
     const resetPassword = async (token: string, password: string) => {
-        console.log({token, new_password: password});
         const res = await api.post('/users/reset-password', {token, new_password: password});
         if (res.statusText === 'OK') {
             return res;
