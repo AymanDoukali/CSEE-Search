@@ -4,6 +4,12 @@
 from sqlalchemy import select, insert, update, delete
 from app.db.database import engine
 from app.db.models import objets, mots_cles, in_refs, pt_refs, principes
+import os
+import dotenv
+
+dotenv.load_dotenv()
+
+IMAGE_ROOT = os.getenv("IMAGE_ROOT", "../../src/Images")
 
 def get_objet_row(keyword: str):
     with engine.connect() as conn:
@@ -85,6 +91,9 @@ def create_definition(defn):
                 insert(principes),
                 [{"principe_ref": k, "id_objet": obj_id} for k in defn.principes]
             )
+        # Create a folder for the new definition if dossier is provided
+        folder_path = os.path.join(os.path.abspath(IMAGE_ROOT), defn.objet)
+        os.makedirs(folder_path, exist_ok=True)
     return get_details(defn.objet)
 
 def update_definition(keyword: str, upd):
@@ -130,7 +139,8 @@ def update_definition(keyword: str, upd):
                 [{"principe_ref": k, "id_objet": obj_id} for k in upd.principes]
             )
 
-        # … same for in_refs, pt_refs, principes …
+    folder_path = os.path.join(os.path.abspath(IMAGE_ROOT), keyword)
+    os.makedirs(folder_path, exist_ok=True)
     return get_details(keyword)
 
 def patch_definition(keyword: str, patch):
@@ -182,7 +192,8 @@ def patch_definition(keyword: str, patch):
                     [{"principe_ref": k, "id_objet": obj_id} for k in patch.principes]
                 )
             
-        # … same for in_refs, pt_refs, principes …
+    folder_path = os.path.join(os.path.abspath(IMAGE_ROOT), keyword)
+    os.makedirs(folder_path, exist_ok=True)
     return get_details(keyword)
 
 def delete_definition(keyword: str):

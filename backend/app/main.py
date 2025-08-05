@@ -13,6 +13,7 @@ from app.api.routers.auth import router as auth_router
 from app.api.routers.module import router as module_router
 from app.api.routers.progress import router as progress_router
 from app.api.routers.assignments import router as assignment_router
+from app.api.routers.metiers import router as metier_router
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -65,3 +66,4 @@ app.include_router(auth_router)
 app.include_router(module_router)
 app.include_router(progress_router)
 app.include_router(assignment_router)
+app.include_router(metier_router)

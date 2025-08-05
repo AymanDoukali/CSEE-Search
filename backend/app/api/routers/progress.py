@@ -9,13 +9,16 @@ from app.api.auth.auth_dependencies import get_current_user, require_roles
 from app.db.database import get_db
 from app.db.schemas.progress import (
     UserProgressRead,
-    UserProgressUpdate
+    UserProgressUpdate,
+    UserProgressWithModuleName
 )
 from app.crud.progress import (
+    list_all_user_progress,
     list_user_progress,
     get_user_module_progress,
     update_user_progress
 )
+
 
 router = APIRouter(
     prefix="/users",
@@ -95,3 +98,39 @@ def api_update_user_progress(
         db, user_id, module_id, data, current_user.id
     )
     return UserProgressRead(**row)
+
+from app.crud.progress import create_user_progress
+
+# ...existing code...
+
+@router.post(
+    "/me/progress/{module_id}",
+    response_model=UserProgressRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create my progress for a module"
+)
+def api_create_my_progress(
+    module_id: int,
+    data: UserProgressUpdate,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Create a new progress record for the current user and module.
+    """
+    row = create_user_progress(db, current_user.id, module_id, data)
+    return UserProgressRead(**row)
+
+@router.get(
+    "/progress",
+    response_model=List[UserProgressWithModuleName],
+    dependencies=[Depends(require_roles(["admin"]))]
+)
+def api_list_all_progress(
+    db: Session = Depends(get_db)
+):
+    """
+    Admin: Get progress records for all users across all modules.
+    """
+    rows = list_all_user_progress(db)
+    return [UserProgressWithModuleName(**r) for r in rows]

@@ -12,6 +12,12 @@ import DefinitionDetailsPage from "./features/definitions/DefinitionDetailsPage.
 import LoginLayout from "./components/layout/LoginLayout.tsx";
 import {LearningContextProvider} from "./context/LearningContext.tsx";
 import ModulePage from "./features/learning/ModulePage.tsx";
+import RequireAdmin from "./features/admin/RequireAdmin.tsx";
+import ProPage from "./features/admin/ProPage.tsx";
+import {AdminActionsProvider} from "./context/AdminActions.tsx";
+import LearningValidation from "./features/admin/LearningValidation.tsx";
+import LearningManagement from "./features/admin/LearningManagement.tsx";
+import ModuleManagement from "./features/admin/ModuleManagement.tsx";
 //import RequireAuth from './features/auth/RequireAuth'
 
 // lazy-loaded feature pages
@@ -19,7 +25,7 @@ const LoginPage = lazy(() => import('./features/auth/AuthPage'))
 const HomePage = lazy(() => import('./features/home/HomePage'))
 const LearningPage = lazy(() => import('./features/learning/LearningPage'))
 const DefinitionsPage = lazy(() => import('./features/definitions/DefinitionsPage'))
-const AdminUsers = lazy(() => import('./features/admin/AdminPage'))
+const AdminUsers = lazy(() => import('./features/admin/AdminUsers.tsx'))
 // …etc.
 
 export default function AppRouter() {
@@ -71,27 +77,37 @@ export default function AppRouter() {
                             <Route path="new" element={<DefinitionDetailsPage isNew={true}/>}/>
                         </Route>
 
-                        {/* Learning */}
-                        {/*<Route path="learning">*/}
-                        {/*    <Route index element={<LearningPage/>}/>*/}
-                        {/*    /!*<Route path=":moduleId" element={<ModuleDetail />} />*!/*/}
-                        {/*</Route>*/}
-
                         <Route path={"learning"} element={
                             <LearningContextProvider>
                                 <Outlet/>
                             </LearningContextProvider>
                         }>
-                            <Route index element={<LearningPage/>}/>
                             <Route path=":moduleId" element={<ModulePage/>}/>
+                            <Route index element={<LearningPage/>}/>
                         </Route>
-                        {/*<Route index element={<HomePage/>}/>*/}
-                        {/*<Route path=":keyword" element={<DefDetail/>}/>*/}
 
                         {/* Admin */}
-                        <Route path="admin">
-                            <Route path="users" element={<AdminUsers/>}/>
-                            {/* more admin sub-routes */}
+                        <Route path="admin" element={<RequireAdmin/>}>
+                            <Route path="" element={
+                                <AdminActionsProvider>
+                                    <Outlet/>
+                                </AdminActionsProvider>
+                            }>
+                                <Route path="metiers" element={<ProPage/>}/>
+                                <Route path="users" element={<AdminUsers/>}/>
+                                <Route path="learning-validation" element={<LearningValidation/>}/>
+                                {/*<Route path="learning" element={<LearningManagement/>}/>*/}
+                                <Route path="learning" element={
+                                    <LearningContextProvider>
+                                        <Outlet/>
+                                    </LearningContextProvider>}>
+                                    <Route path=":moduleId" element={<ModuleManagement/>}/>
+                                    <Route path="create" element={<ModuleManagement isNew={true}/>}/>
+                                    <Route index element={<LearningManagement/>}/>
+                                </Route>
+                                {/* more admin sub-routes */}
+
+                            </Route>
                         </Route>
 
                     </Route>

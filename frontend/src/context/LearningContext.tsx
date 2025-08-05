@@ -6,6 +6,8 @@ const LearningContext = createContext<LearningContextType | undefined>(undefined
 
 export function LearningContextProvider({children}: { children: ReactNode }) {
 
+    /* State and Context */
+
     /*Functions here*/
 
     const getModules = async () => {
@@ -58,8 +60,59 @@ export function LearningContextProvider({children}: { children: ReactNode }) {
         }
     }
 
+    const postAssignmentFiles = async (moduleID: string, files: File[]) => {
+        try {
+            console.log(files);
+            for (const file of files) {
+                const formData = new FormData();
+                formData.append("file", file);
+                await api.post(`/modules/${moduleID}/assignments`, formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data'
+                    }
+                });
+            }
+            return "Files uploaded successfully";
+        } catch (error) {
+            console.error("Error uploading assignment files:", error);
+            throw error;
+        }
+    }
+
+    const getMyProgressOnModule = async (moduleID: string) => {
+        try {
+            const response = await api.get(`/users/me/progress/${moduleID}`);
+            return response.data;
+        } catch (error) {
+            if (error.response && error.response.status === 404) {
+                return null; // No progress found for this module
+            }
+            console.error("Error fetching module progress:", error);
+            throw error;
+        }
+    }
+
+    const postMyProgressOnModule = async (moduleID: string, status: string) => {
+        try {
+            const response = await api.post(`/users/me/progress/${moduleID}`, {status});
+            return response.data;
+        } catch (error) {
+            console.error("Error posting module progress:", error);
+            throw error;
+        }
+    }
     return (
-        <LearningContext.Provider value={{getModules, getAvailableModules, getModuleDetails, getModuleFiles, getModuleFile}}>
+        <LearningContext.Provider
+            value={{
+                getModules,
+                getAvailableModules,
+                getModuleDetails,
+                getModuleFiles,
+                getModuleFile,
+                postAssignmentFiles,
+                getMyProgressOnModule,
+                postMyProgressOnModule,
+            }}>
             {children}
         </LearningContext.Provider>
     )

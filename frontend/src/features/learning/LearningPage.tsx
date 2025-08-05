@@ -93,7 +93,7 @@ function LearningPage() {
                                         .map((prerequisite) => prerequisite.title)
                                         .join(";\n")
                                     : "Aucun"}</td>
-                                <td>{module.metiers?.length > 0 ? module.metiers.join(";\n") : "Aucun"}</td>
+                                <td>{module.metiers?.length > 0 ? module.metiers.map(metier=>metier.name).join(";\n") : "Aucun"}</td>
                                 <td>{new Date(module.updated_at).toLocaleDateString()}</td>
                             </tr>
                         ))}

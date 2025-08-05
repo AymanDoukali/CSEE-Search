@@ -257,6 +257,8 @@ user_progress = Table(
     Column("submitted_at", TIMESTAMP, nullable=True),
     Column("validated_by", Integer, ForeignKey("users.id"), nullable=True),
     Column("date_of_validation", TIMESTAMP, nullable=True),
+    Column("started_at", TIMESTAMP, nullable=True),
+
     # Optionally enforce unique per (user_id, module_id)
     # UniqueConstraint('user_id', 'module_id', name='uq_user_module_progress')
 )
