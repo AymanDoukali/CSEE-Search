@@ -1,0 +1,89 @@
+name: KIP
+
+services:
+  db:
+    image: postgres:17
+    container_name: kip_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"   # expose for local tools (psql, DBeaver)
+      #- "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -h 127.0.0.1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    profiles: ["dev", "prod"]
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    container_name: kip_backend
+    env_file: ./backend/.env
+    environment:
+      # Ensure DB URL is available inside container
+      DATABASE_URL: ${DATABASE_URL}
+      BACKEND_PORT: ${BACKEND_PORT:-8000}
+      BACKEND_WORKERS: ${BACKEND_WORKERS:-2}
+      BACKEND_LOG_LEVEL: ${BACKEND_LOG_LEVEL:-info}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"  # internal for nginx or vite proxy
+    healthcheck:
+      test: ["CMD", "/opt/venv/bin/python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(2); s.connect(('127.0.0.1',8000)); s.close(); sys.exit(0)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    profiles: ["dev", "prod"]
+    # ---- DEV overrides ----
+    command: ["/opt/venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+    volumes:
+      - ./backend:/app:rw  # live reload
+    # For prod we’ll override CMD via profiles (see x- sections below)
+    ports:
+      - "8000:8000"
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:5173"
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    profiles: ["dev"]
+
+
+  # Production web (nginx serving built SPA + reverse proxy to backend)
+  web:
+    build:
+      context: ./frontend
+    container_name: kip_web
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    profiles: ["prod"]
+
+volumes:
+  postgres-data:
