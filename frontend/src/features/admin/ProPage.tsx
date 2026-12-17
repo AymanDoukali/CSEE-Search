@@ -46,7 +46,7 @@ function ProPage() {
         <div className="px-4">
             {loading && <TrainLoader/>}
             <Breadcrumbs links={[
-                {label: "Acceuil", url: "/"},
+                {label: "Accueil", url: "/"},
                 {label: "Admin : Gestion des métiers", url: "/admin/metiers"}]}/>
             <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary">Gestion des métiers</h1>
             {/*<div className="flex flex-col justify-center gap-2 md:flex-row md:justify-between">*/}

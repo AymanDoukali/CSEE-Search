@@ -108,7 +108,7 @@ export default function ModuleManagement({isNew}: { isNew?: boolean }) {
     return (
         <div className="px-4">
             <Breadcrumbs links={[
-                {label: "Acceuil", url: "/"},
+                {label: "Accueil", url: "/"},
                 {label: "Admin : Gestion des modules", url: "/admin/learning"},
                 {label: "Catalogue des modules", url: "/admin/learning/modules"}
 

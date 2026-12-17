@@ -47,7 +47,7 @@ function AdminUsers() {
     return (
         <div className="px-4">
             <Breadcrumbs links={[
-                {label: "Acceuil", url: "/"},
+                {label: "Accueil", url: "/"},
                 {label: "Admin : Gestion utilisateur", url: "/admin/users"}]}/>
             <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary">Gestion des utilisateurs</h1>
 

@@ -3,7 +3,9 @@ function FileRow({file, url}: { file: string; url: string }) {
 
     return (
         <li
-            className="flex flex-row flex-wrap items-center justify-between p-2 border-b border-gray-200 ">
+            className="flex flex-row flex-wrap items-center justify-between p-2 border-b border-gray-200 overflow-x-auto"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+        >
             <a href={url}
                target="_blank"
                rel="noopener noreferrer"

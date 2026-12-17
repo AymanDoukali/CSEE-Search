@@ -4,12 +4,15 @@ import type {Objet} from "../../types/definitions.tsx";
 import {useNavigate} from "react-router";
 import Breadcrumbs from "../../components/ui/Breadcrumbs.tsx";
 
+
 function DefinitionsPage() {
     const navigate = useNavigate();
 
-    const {getDefinitions} = useDefinitions();
+    const {getDefinitions, addMultipleDefinitions} = useDefinitions();
 
     const [searchTerm, setSearchTerm] = useState("");
+
+    // const [file, setFile] = useState<File | null>(null);
 
     const [defs, setDefs] = useState<Objet[]>([]);
 
@@ -34,10 +37,27 @@ function DefinitionsPage() {
         navigate('/definitions/' + objectName);
     }
 
+    async function handleOnImport(e) {
+        const file = e.target.files[0];
+        if (!file) {
+            console.error("No file selected");
+            return;
+        }
+        // setFile(file);
+        try {
+            const definitions = await addMultipleDefinitions(file);
+            console.log("Imported definitions:", definitions);
+            setDefs(prevDefs => [...prevDefs, ...definitions]);
+            console.log("Definitions imported and added successfully:", definitions);
+        } catch (error) {
+            console.error("Failed to import definitions:", error);
+        }
+    }
+
     return (
         <div className="px-4">
             <Breadcrumbs links={[
-                {label: "Acceuil", url: "/"},
+                {label: "Accueil", url: "/"},
                 {label: "Glossaire technique", url: "/definitions"}]}/>
             <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary">Glossaire technique</h1>
             {/*<p>This page will display definitions of various terms.</p>*/}
@@ -64,23 +84,36 @@ function DefinitionsPage() {
                     />
                 </label>
                 <button className="btn btn-square btn-primary hover:scale-105"
-                onClick={() => navigate('/definitions/new')}>
+                        onClick={() => navigate('/definitions/new')}>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                          stroke="currentColor" className="size-6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                     </svg>
                 </button>
+                <label className="btn btn-square btn-primary hover:scale-105 cursor-pointer">
+                    <input
+                        type="file"
+                        className="hidden"
+                        onChange={(e) => handleOnImport(e)}
+                        accept=".csv"
+                        title="Importer des définitions depuis un fichier CSV"
+                    />
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5}
+                         stroke="currentColor" className="size-6">
+                        <path strokeLinecap="round" strokeLinejoin="round"
+                              d="M12 9.75v6.75m0 0-3-3m3 3 3-3m-8.25 6a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z"/>
+                    </svg>
+                </label>
             </div>
             <div className="overflow-x-auto py-4">
                 <table className="table">
                     {/* head */}
                     <thead>
                     <tr>
-                    <th></th>
+                        <th></th>
                         <th>Objet</th>
                         <th>Définition</th>
                         <th>Mots-clés</th>
-                        {/*<th>Photos disponibles</th>*/}
                     </tr>
                     </thead>
                     <tbody>
@@ -96,7 +129,7 @@ function DefinitionsPage() {
                                 <td className="hover:cursor-pointer hover:text-primary"
                                     onClick={(e) => handleClick(e)}>{def.objet}</td>
                                 <td>{def.definition}</td>
-                                <td>{def.mots_cles}</td>
+                                <td>{def.mots_cles?.join(", ")}</td>
                             </tr>
                         ))}
                     </tbody>

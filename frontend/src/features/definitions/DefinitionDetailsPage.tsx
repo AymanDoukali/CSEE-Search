@@ -149,7 +149,7 @@ function DefinitionDetailsPage(props: { isNew: boolean; }) {
         <div className="fieldset px-4 mb-4">
             {loading && <TrainLoader/>}
             <Breadcrumbs links={[
-                {label: "Acceuil", url: "/"},
+                {label: "Accueil", url: "/"},
                 {label: "Glossaire technique", url: "/definitions"},
                 {label: objectName || definition.objet}]}/>
             <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary">Glossaire technique

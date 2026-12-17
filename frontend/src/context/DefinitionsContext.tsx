@@ -70,8 +70,33 @@ export function DefinitionsContextProvider({children}: { children: ReactNode }) 
         }
         throw new Error("Failed to add definition");
     }
+
+    const addMultipleDefinitions = async (file:File) => {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const res = await api.post('/definitions/upload-csv', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data'
+            }
+        });
+
+        if (res.status === 200) {
+            return res.data as Objet[];
+        }
+        throw new Error("Failed to add multiple definitions");
+    }
+
     return (
-        <DefinitionsContext.Provider value={{getDefinitions, getDefinitionDetails, getObjectImages, getImage, deleteDefinition, updateDefinition, addDefinition}}>
+        <DefinitionsContext.Provider
+            value={{getDefinitions,
+                getDefinitionDetails,
+                getObjectImages,
+                getImage,
+                deleteDefinition,
+                updateDefinition,
+                addDefinition,
+                addMultipleDefinitions}}>
             {children}
         </DefinitionsContext.Provider>
     )

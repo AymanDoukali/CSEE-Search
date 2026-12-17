@@ -68,7 +68,7 @@ export default function LearningValidation() {
 
     return (
         <div className="px-4">
-            <Breadcrumbs links={[{label: "Acceuil", url: "/"},
+            <Breadcrumbs links={[{label: "Accueil", url: "/"},
                 {label: "Admin : Validation des apprentissages", url: "/admin/learning-validation"},]}/>
 
 

@@ -18,4 +18,5 @@ export interface DefinitionsContextType {
     deleteDefinition: (objectName: string) => Promise<boolean>;
     updateDefinition: (objectName: string, definitionData: Objet) => Promise<Objet>;
     addDefinition: (definitionData: Objet) => Promise<Objet>;
+    addMultipleDefinitions: (file: File) => Promise<Objet[]>;
 }

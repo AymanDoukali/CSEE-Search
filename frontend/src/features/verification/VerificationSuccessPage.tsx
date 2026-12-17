@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import { useNavigate } from 'react-router-dom';
 import {useSearchParams} from "react-router";
+import api from '../../services/apiClient';
 
 const VerificationSuccessPage: React.FC = () => {
     const navigate = useNavigate();
@@ -16,24 +17,18 @@ const VerificationSuccessPage: React.FC = () => {
 
     useEffect(() => {
         if (!token) {
-            setMessage("Missing verification token.");
+            setMessage("Token de vérification manquant.");
             return;
         }
 
         const verifyEmail = async () => {
             try {
-                const res = await fetch("http://127.0.0.1:8000/users/verify-email", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ token }),
-                });
-
-                if (!res.ok) {
-                    const err = await res.json();
-                    throw new Error(err.detail || "Verification failed.");
+                const res = await api.post("/users/verify-email", { token });
+                if (res.status !== 200) {
+                    throw new Error(res.data?.detail || "Verification failed.");
                 }
 
-                setMessage("Email verified successfully! You can now log in.");
+                setMessage("Votre adresse e-mail a été vérifiée avec succès ! Vous pouvez vous connecter.");
                 console.log(res);
                 setSuccess(true);
             } catch (err) {

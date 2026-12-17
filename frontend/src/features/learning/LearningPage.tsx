@@ -34,7 +34,7 @@ function LearningPage() {
 
     return (
         <div className="px-4">
-            <Breadcrumbs links={[{label: "Acceuil", url: "/"},
+            <Breadcrumbs links={[{label: "Accueil", url: "/"},
                 {label: "Formations", url: "/learning"},]}/>
 
             <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 text-primary">Formation</h1>
