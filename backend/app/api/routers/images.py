@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 router = APIRouter(
-    prefix="/definitions",
+    prefix="/api/definitions",
     tags=["Definitions"],
     dependencies=[Depends(get_current_user)]
 )

@@ -8,7 +8,7 @@ from app.db.database import get_db
 from app.db.models import metier as MetierModel
 
 router = APIRouter(
-    prefix="/metiers",
+    prefix="/api/metiers",
     tags=["metiers"],
     dependencies=[Depends(require_roles(["admin"]))]
 )
@@ -20,13 +20,13 @@ class MetierRead(BaseModel):
     name: str
     id: int
 
-@router.get("/", response_model=List[MetierRead])
+@router.get("", response_model=List[MetierRead])
 def get_metiers(db: Session = Depends(get_db)):
     stmt = select(MetierModel)
     result = db.execute(stmt)
     return [MetierRead(name=row.name, id=row.id) for row in result]
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED)
 def add_metier(metier: Metier, db: Session = Depends(get_db)):
     # Check if metier already exists
     stmt = select(MetierModel).where(MetierModel.c.name == metier.name)

@@ -21,7 +21,7 @@ from app.crud.progress import (
 
 
 router = APIRouter(
-    prefix="/users",
+    prefix="/api/users",
     tags=["Progress"],
     dependencies=[Depends(get_current_user)]
 )

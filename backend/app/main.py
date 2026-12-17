@@ -1,4 +1,8 @@
 # Project: CSEE Search API
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.staticfiles import StaticFiles
@@ -21,10 +25,13 @@ from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="CSEE Search API", version="1.0.0",
               swagger_ui_parameters={"requestCredentials": "include"})
 
-origins = [
-    #"http://localhost:5173",  # React dev server
-    "*"
-]
+
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
+origins = os.getenv("ALLOWED_ORIGINS", "").split(",")
 
 app.add_middleware(
     CORSMiddleware,

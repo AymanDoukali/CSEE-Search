@@ -22,7 +22,7 @@ from app.crud.progress import update_user_progress
 LEARNING_MODULES_ROOT = os.getenv("LEARNING_MODULES_ROOT", "../../../../src/Learning")
 
 router = APIRouter(
-    prefix="/modules/{module_id}/assignments",
+    prefix="/api/modules/{module_id}/assignments",
     tags=["Assignments"],
     dependencies=[Depends(get_current_user)]
 )

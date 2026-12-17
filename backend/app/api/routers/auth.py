@@ -1,6 +1,6 @@
 # app/auth.py - Updated to use HttpOnly cookies for token storage and provide /me & /logout endpoints
 from app.api.auth.auth_dependencies import get_current_user
-from app.api.routers.users import send_verification_email
+from app.api.routers.users import send_verification_email, pick_frontend_origin
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,7 +18,7 @@ from app.db.schemas.auth import LoginIn, UserOut
 # Router setup
 # ---------------------------------------------------------------------------
 router = APIRouter(
-    prefix="/auth",
+    prefix="/api/auth",
     tags=["Auth"],
     responses={404: {"description": "Not found"}},
 )
@@ -62,6 +62,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
 def login(
     login_in: LoginIn,
     response: Response,
+    request: Request,
     db: Session = Depends(get_db)
 ) -> UserOut:
     """
@@ -81,7 +82,7 @@ def login(
 
     # 3. Check if account is verified
     if not row.get("verified", True):
-        send_verification_email(row["id"], row["email"], db)
+        send_verification_email(row["id"], row["email"], db, request=request)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account not verified, Email verification sent.",

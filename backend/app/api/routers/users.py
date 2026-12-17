@@ -1,6 +1,7 @@
 # app/api/v1/routers/user.py
 import os
-from fastapi import APIRouter, Depends, status, Response
+from urllib.parse import urlparse
+from fastapi import APIRouter, Depends, status, Response, Request
 from typing import List, Optional
 from datetime import datetime, timedelta
 from jose import jwt, JWTError
@@ -49,10 +50,32 @@ def verify_token(token: str, expected_purpose: str) -> dict:
     except (JWTError, ValueError):
         raise ValueError("Invalid or expired token")
     
-def send_verification_email(user_id:int, email: EmailStr, db):
-    token = create_token({"sub": str(user_id), "purpose": "verify_email"})
-    verification_url = f"{os.getenv('FRONTEND_URL')}/verify-email?token={token}"
+# UNDER TESTING
+ALLOWED_ORIGINS = {o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()}
+DEFAULT_FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")  # fallback
 
+def pick_frontend_origin(request: Request) -> str:
+    # Priority: custom header → Origin → Referer → env fallback
+    raw = (
+        request.headers.get("x-frontend-origin")
+        or request.headers.get("origin")
+        or request.headers.get("referer")
+        or DEFAULT_FRONTEND_URL
+    )
+    parsed = urlparse(raw)
+    origin = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else DEFAULT_FRONTEND_URL
+
+    return origin
+
+def send_verification_email(user_id:int, email: EmailStr, db, request: Request = None):
+    token = create_token({"sub": str(user_id), "purpose": "verify_email"})
+
+    #verification_url = f"{os.getenv('FRONTEND_URL')}/verify-email?token={token}"
+
+    #--- 
+    # UNDER TESTING
+    verification_url = f"{pick_frontend_origin(request)}/verify-email?token={token}" if request else f"{os.getenv('FRONTEND_URL')}/verify-email?token={token}"
+    #---
     user = get_user_by_email(db, email)
     #send_email(
     #    to_email=email,
@@ -75,9 +98,10 @@ def send_verification_email(user_id:int, email: EmailStr, db):
         body=html_body
     )
 
-def send_password_reset_email(user_id: int, email: EmailStr, db):
+def send_password_reset_email(user_id: int, email: EmailStr, db, request: Request):
     token = create_token({"sub": str(user_id), "purpose": "reset_password"})
-    reset_url = f"{os.getenv('FRONTEND_URL')}/reset-password?token={token}"
+    reset_url = f"{pick_frontend_origin(request)}/reset-password?token={token}"
+
 
     user = get_user_by_email(db, email)
 
@@ -98,11 +122,12 @@ def send_password_reset_email(user_id: int, email: EmailStr, db):
     )
 # ------------------------------------------------------------------------------
 
-router = APIRouter(prefix="/users", tags=["Users"])
+router = APIRouter(prefix="/api/users", tags=["Users"])
 
-@router.post("/", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def api_create_user(
     user_in: UserCreate,
+    request: Request,
     db: Session = Depends(get_db),
 ):
     # Create user
@@ -110,7 +135,7 @@ def api_create_user(
 
     # Email verification
 
-    send_verification_email(row['id'], user_in.email, db)
+    send_verification_email(row['id'], user_in.email, db, request=request)
     
     return UserRead(**row)
 
@@ -127,7 +152,7 @@ def api_delete_user(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get(
-    "/",
+    "",
     response_model=List[UserRead],
     dependencies=[Depends(require_roles(["admin"]))]
 )
@@ -164,17 +189,19 @@ def api_update_role(
 @router.post("/request-password-reset", response_model=PasswordResetRequestOut, status_code=status.HTTP_202_ACCEPTED)
 def api_request_password_reset(
     data: PasswordResetRequestIn,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     user = get_user_by_email(db, data.email)
     # Always return the same response to avoid leaking user existence
     if user:
         token = create_token({"sub": str(user["id"]), "purpose": "reset_password"})
-        reset_url = f"{os.getenv('FRONTEND_URL')}/reset-password?token={token}"
+        reset_url = f"{pick_frontend_origin(request)}/reset-password?token={token}"
         send_password_reset_email(
             user_id=user["id"],
             email=data.email,
-            db=db
+            db=db,
+            request=request
         )
     # Do not reveal if the email exists
     return PasswordResetRequestOut(

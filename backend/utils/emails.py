@@ -37,9 +37,9 @@ def send_email_via_brevo(subject: str="Test Email",
     """
     print("Sending email via Brevo API...")
     EMAIL = os.getenv("EMAIL")
-    EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 
     API_KEY = os.getenv("BREVO_API_KEY", "BREVO_API_KEY")
+    print(API_KEY)
     url = "https://api.brevo.com/v3/smtp/email"
     payload = {
         "sender": {"name":"KIP", "email": EMAIL},
@@ -53,7 +53,9 @@ def send_email_via_brevo(subject: str="Test Email",
         "content-type": "application/json"
     }
 
+    print("sending")
     r = requests.post(url, json=payload, headers=headers)
+    print("Response from Brevo API:", r.status_code, r.text)
     print(r.status_code, r.text)
 
 

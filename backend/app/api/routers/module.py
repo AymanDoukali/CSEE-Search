@@ -20,7 +20,7 @@ from app.crud.module import (
 )
 
 router = APIRouter(
-    prefix="/modules",
+    prefix="/api/modules",
     tags=["Modules"],
     dependencies=[Depends(get_current_user)]
 )

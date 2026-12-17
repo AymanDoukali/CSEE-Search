@@ -1,0 +1,22 @@
+[
+  {
+    "objet": "objet1",
+    "definition": "definition1",
+    "dossier": true,
+    "mots_cles": [
+      "mot1",
+      "mot2",
+      "mot3"
+    ],
+    "in_refs": [
+      "in54212",
+      "inXXXXX"
+    ],
+    "pt_refs": [
+      "pt98624"
+    ],
+    "principes": [
+      "plgv"
+    ]
+  }
+]
