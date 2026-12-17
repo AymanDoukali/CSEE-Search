@@ -104,6 +104,15 @@ The app is available at http://localhost:5173. The API URL is hard-coded in [fro
 
 Other scripts: `npm run build`, `npm run lint`, `npm run preview`.
 
+## Run with Docker (alternative)
+
+`compose.yml` starts PostgreSQL, the API and the frontend. It needs a root `.env` (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, `ALLOWED_ORIGINS`) and `backend/.env`.
+
+```bash
+docker compose --profile dev up --build    # frontend :5173, API :8000 (/docs, /healthz)
+docker compose --profile prod up --build -d # nginx serves the built SPA on :80
+```
+
 ## API overview
 
 | Prefix | Purpose |

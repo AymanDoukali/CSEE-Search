@@ -104,6 +104,15 @@ L'application est disponible sur http://localhost:5173. L'URL de l'API est écri
 
 Autres scripts : `npm run build`, `npm run lint`, `npm run preview`.
 
+## Lancement avec Docker (alternative)
+
+`compose.yml` démarre PostgreSQL, l'API et le frontend. Il faut un `.env` à la racine (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`, `ALLOWED_ORIGINS`) et un `backend/.env`.
+
+```bash
+docker compose --profile dev up --build    # frontend :5173, API :8000 (/docs, /healthz)
+docker compose --profile prod up --build -d # nginx sert le SPA compilé sur :80
+```
+
 ## Aperçu de l'API
 
 | Préfixe | Rôle |
